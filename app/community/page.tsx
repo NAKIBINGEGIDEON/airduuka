@@ -14,7 +14,8 @@ const SOCIAL = [
 ];
 
 export default async function Community() {
-  const posts = await list("community_posts");
+  // unverified "reviews" (old samples) are hidden; real reviews come from buyers' order pages
+  const posts = (await list("community_posts")).filter((c) => c.kind !== "review" || c.verified);
   const products = await list("products");
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   return (

@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const text = String(b.text ?? "").trim().slice(0, 600);
   const author = String(b.author ?? "").trim().slice(0, 40);
   if (text.length < 3 || !author) return Response.json({ error: "Write your name and a message" }, { status: 400 });
-  const post = { id: uid("c_"), author, district: String(b.district ?? "").slice(0, 30), text, rating: b.rating ? Math.min(5, Math.max(1, Number(b.rating))) : undefined, likes: 0, kind: b.rating ? "review" : "question", createdAt: new Date().toISOString() } as const;
+  const post = { id: uid("c_"), author, district: String(b.district ?? "").slice(0, 30), text, likes: 0, kind: "question", createdAt: new Date().toISOString() } as const;
   await upsert("community_posts", post);
   return Response.json(post);
 }

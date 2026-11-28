@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { verifiedReviews } from "@/lib/reviews";
 import AddToCart from "@/components/AddToCart";
 import Gallery from "@/components/Gallery";
 import Track from "@/components/Track";
@@ -32,7 +33,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const price = unitPriceUGX(p, rates);
   const ship = shippingBreakdown(p, rates);
   const related = (await list("products")).filter((x) => x.category === p.category && x.id !== p.id).slice(0, 4);
-  const reviews = (await list("community_posts")).filter((c) => c.productId === p.id);
+  const reviews = (await verifiedReviews()).filter((c) => c.productId === p.id);
+  const avg = reviews.length ? reviews.reduce((a, r) => a + (r.rating ?? 0), 0) / reviews.length : 0;
   const ld = { "@context": "https://schema.org", "@type": "Product", name: p.title.en, description: p.description.en, offers: { "@type": "Offer", priceCurrency: "UGX", price, availability: "https://schema.org/InStock" } };
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -60,20 +62,25 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <a href={`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(`Hello Airduuka, I'm interested in: ${p.title.en} ${config.siteUrl}/products/${p.slug}`)}`} className="btn-ghost mt-6">💬 Ask on WhatsApp</a>
         </div>
       </div>
-      {reviews.length > 0 && (
-        <section className="mt-14">
-          <h2 className="h2">Reviews & questions</h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {reviews.map((r) => (
-              <div key={r.id} className="card p-4 text-sm">
-                {r.rating && <div className="text-brand-500">{"★".repeat(r.rating)}</div>}
-                <p className="mt-1">{r.text}</p>
-                <div className="mt-2 text-xs text-ink-500">{r.author} · {r.district}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <section id="reviews" className="mt-12 scroll-mt-24">
+        <h2 className="h2">Customer reviews</h2>
+        {reviews.length ? (
+          <>
+            <p className="mt-1 text-sm text-ink-500"><span className="text-brand-500">{stars(avg)}</span> {avg.toFixed(1)} out of 5 · {reviews.length} verified {reviews.length === 1 ? "buyer" : "buyers"}</p>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              {reviews.map((r) => (
+                <div key={r.id} className="card p-4 text-sm">
+                  <div className="flex items-center gap-2"><span className="text-brand-500">{stars(r.rating ?? 0)}</span><span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-leaf-600">✓ Verified buyer</span></div>
+                  {r.text && <p className="mt-2">{r.text}</p>}
+                  <div className="mt-2 text-xs text-ink-500">{r.author}{r.district ? ` · ${r.district}` : ""} · {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 rounded-xl bg-ink-100/60 p-4 text-sm text-ink-500">No reviews yet. Only customers who bought this item and received it can review it, so every review here is real.</p>
+        )}
+      </section>
       {related.length > 0 && (
         <section className="mt-14">
           <h2 className="h2">You may also like</h2>
@@ -85,3 +92,5 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     </div>
   );
 }
+
+const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));

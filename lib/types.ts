@@ -99,6 +99,9 @@ export interface CommunityPost {
   rating?: number;
   likes: number;
   kind: "review" | "question" | "new_arrival";
+  /** Reviews only: set by /api/reviews when the writer's order contains this product and has arrived. */
+  verified?: boolean;
+  orderId?: string;
   createdAt: string;
 }
 

@@ -2,7 +2,7 @@
 import { useState } from "react";
 
 export function Composer() {
-  const [f, setF] = useState({ author: "", district: "", text: "", rating: 0 });
+  const [f, setF] = useState({ author: "", district: "", text: "" });
   const [msg, setMsg] = useState("");
   return (
     <form
@@ -14,18 +14,14 @@ export function Composer() {
         else setMsg((await r.json()).error);
       }}
     >
-      <h2 className="font-bold">Share a review, photo story or question</h2>
+      <h2 className="font-bold">Share a photo story or ask a question</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <input className="input" placeholder="Your name" value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} />
         <input className="input" placeholder="Area (e.g. Ntinda, Gulu)" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} />
       </div>
       <textarea className="input min-h-24" placeholder="What did you buy? How was it? Ask the community anything…" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
       <div className="flex items-center justify-between">
-        <div className="flex gap-1 text-xl">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button type="button" key={n} onClick={() => setF({ ...f, rating: f.rating === n ? 0 : n })} className={n <= f.rating ? "text-brand-500" : "text-ink-300"}>★</button>
-          ))}
-        </div>
+        <p className="text-xs text-ink-500">Bought something? Rate it from your order page.</p>
         <button className="btn-primary">Post</button>
       </div>
       {msg && <p className="text-sm text-red-500">{msg}</p>}

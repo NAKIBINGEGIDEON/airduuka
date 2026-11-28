@@ -102,11 +102,6 @@ function sampleProducts(): Product[] {
 }
 
 export function seedCommunity(): CommunityPost[] {
-  const t = (h: number) => new Date(Date.parse("2026-11-27T10:00:00Z") - h * 3600_000).toISOString();
-  return [
-    { id: "c1", author: "Sarah N.", district: "Ntinda", text: "My earbuds came in 12 days and the sound is 🔥. Paid with MTN MoMo, very easy.", productId: "seed_1", rating: 5, likes: 24, kind: "review", createdAt: t(3) },
-    { id: "c2", author: "Brian K.", district: "Mbarara", text: "Bought the solar flood light for my shop. Bright all night, no UMEME bill!", productId: "seed_11", rating: 5, likes: 17, kind: "review", createdAt: t(9) },
-    { id: "c3", author: "Aisha M.", district: "Jinja", text: "Does the maxi dress come in maroon? Want it for my sister's kwanjula 💃🏾", productId: "seed_6", likes: 8, kind: "question", createdAt: t(20) },
-    { id: "c4", author: "Joseph O.", district: "Gulu", text: "Booked the sewing machine with 30% deposit, paid balance when it arrived in Kampala. Legit 👍", productId: "seed_16", rating: 4, likes: 12, kind: "review", createdAt: t(30) },
-  ];
+  // No made-up posts: reviews come only from verified buyers (see app/api/reviews).
+  return [];
 }

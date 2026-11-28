@@ -5,6 +5,8 @@ import { get } from "@/lib/db";
 import { formatMoney } from "@/lib/fx";
 import { STATUS_LABEL } from "@/lib/orders";
 import { config } from "@/lib/config";
+import ReviewForm from "@/components/ReviewForm";
+import { REVIEWABLE } from "@/lib/reviews";
 import { getPrefs } from "@/lib/prefs";
 import type { OrderStatus } from "@/lib/types";
 
@@ -53,6 +55,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="flex justify-between p-4 text-leaf-600"><span>Paid</span><b>{m(o.amountPaidUGX)}</b></div>
         {balance > 0 && o.amountPaidUGX > 0 && <div className="flex justify-between p-4 text-brand-700"><span>Balance due on arrival</span><b>{m(balance)}</b></div>}
       </div>
+      {REVIEWABLE.includes(o.status) && (
+        <div className="card mt-6 space-y-5 p-6">
+          <h2 className="font-bold">⭐ Rate what you bought</h2>
+          {[...new Map(o.lines.map((l) => [l.productId, l])).values()].map((l) => <ReviewForm key={l.productId} orderId={o.id} productId={l.productId} title={l.title} />)}
+        </div>
+      )}
       <p className="mt-6 text-center text-sm text-ink-500">Save your order number <b>{o.ref}</b>. We&apos;ll update you on WhatsApp at {o.customer.phone}. <Link href="/products" className="text-brand-600">Continue shopping →</Link></p>
     </div>
   );
