@@ -8,8 +8,8 @@ import { unitPriceUGX } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "All products" };
 
-export default async function Products({ searchParams }: { searchParams: Promise<{ q?: string; cat?: string; sort?: string }> }) {
-  const { q = "", cat = "", sort = "new" } = await searchParams;
+export default async function Products({ searchParams }: { searchParams: Promise<{ q?: string; cat?: string; sort?: string; max?: string }> }) {
+  const { q = "", cat = "", sort = "new", max = "" } = await searchParams;
   const { currency, locale, rates, d } = await getPrefs();
   let items = await list("products");
   if (cat) items = items.filter((p) => p.category === cat);
@@ -17,12 +17,13 @@ export default async function Products({ searchParams }: { searchParams: Promise
     const s = q.toLowerCase();
     items = items.filter((p) => [p.title.en, p.title.lg, p.title.sw, p.title.zh, p.description.en, p.category].join(" ").toLowerCase().includes(s));
   }
+  if (Number(max) > 0) items = items.filter((p) => unitPriceUGX(p, rates) <= Number(max));
   if (sort === "low") items.sort((a, b) => unitPriceUGX(a, rates) - unitPriceUGX(b, rates));
   if (sort === "high") items.sort((a, b) => unitPriceUGX(b, rates) - unitPriceUGX(a, rates));
-  const link = (o: Record<string, string>) => "/products?" + new URLSearchParams({ ...(q && { q }), ...(cat && { cat }), sort, ...o }).toString();
+  const link = (o: Record<string, string>) => "/products?" + new URLSearchParams({ ...(q && { q }), ...(cat && { cat }), ...(max && { max }), sort, ...o }).toString();
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="h2">{q ? `Results for “${q}”` : cat ? CATEGORIES.find((c) => c.id === cat)?.en : d.allProducts}</h1>
+      <h1 className="h2">{q ? `Results for “${q}”` : Number(max) > 0 ? `🎁 Gifts under UGX ${Number(max).toLocaleString()}` : cat ? CATEGORIES.find((c) => c.id === cat)?.en : d.allProducts}</h1>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={link({ cat: "" })} className={`rounded-full px-4 py-1.5 text-sm ring-1 ${!cat ? "bg-ink-900 text-white ring-ink-900" : "bg-white ring-ink-100"}`}>All</Link>
         {CATEGORIES.map((c) => (

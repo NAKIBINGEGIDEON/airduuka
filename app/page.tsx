@@ -2,7 +2,10 @@ import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import { CATEGORIES, config } from "@/lib/config";
 import { list } from "@/lib/db";
+import Countdown from "@/components/Countdown";
+import Snow from "@/components/Snow";
 import { getPrefs } from "@/lib/prefs";
+import { christmasOn, christmasOrderDeadline } from "@/lib/season";
 
 export const dynamic = "force-dynamic";
 
@@ -12,18 +15,36 @@ export default async function Home() {
   const featured = products.filter((p) => p.featured).slice(0, 8);
   const latest = products.slice(0, 8);
   const reviews = (await list("community_posts")).filter((c) => c.kind === "review").slice(0, 3);
+  const xmas = christmasOn();
+  const deadline = christmasOrderDeadline();
+  // Gift picks: featured items first, then everything else in stock
+  const gifts = [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)].filter((p) => p.stock !== "out_of_stock").slice(0, 8);
+  const GIFT_LINKS = [
+    ["🎁 Under UGX 50,000", "/products?max=50000"],
+    ["💝 Gifts for her", "/products?cat=fashion"],
+    ["🎮 Gifts for him", "/products?cat=electronics"],
+    ["🧸 For the kids", "/products?cat=kids"],
+    ["📱 Gadgets", "/products?cat=phones"],
+  ];
   return (
     <>
       {/* HERO */}
-      <section className="relative overflow-hidden bg-ink-900">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(245,118,11,.45),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(31,157,85,.35),transparent_50%)]" />
+      <section className={`relative overflow-hidden ${xmas ? "bg-[#0d2a1c]" : "bg-ink-900"}`}>
+        <div className={`absolute inset-0 ${xmas ? "bg-[radial-gradient(ellipse_at_top_right,rgba(200,16,46,.55),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(31,157,85,.45),transparent_50%)]" : "bg-[radial-gradient(ellipse_at_top_right,rgba(245,118,11,.45),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(31,157,85,.35),transparent_50%)]"}`} />
+        {xmas && <Snow />}
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-20">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-brand-200 ring-1 ring-white/15">🇨🇳 ➜ 🇺🇬 Direct from China to Uganda</span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-white md:text-5xl">{d.heroTitle}</h1>
-            <p className="mt-5 max-w-lg text-base text-ink-300 md:text-lg">{d.heroSub}</p>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-brand-200 ring-1 ring-white/15">{xmas ? "🎄 Merry Christmas from Airduuka" : "🇨🇳 ➜ 🇺🇬 Direct from China to Uganda"}</span>
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-white md:text-5xl">{xmas ? "Christmas gifts from China, delivered to your door 🎁" : d.heroTitle}</h1>
+            <p className="mt-5 max-w-lg text-base text-ink-300 md:text-lg">{xmas ? "Make this Christmas special for the whole family. Pay or book with Mobile Money, priced in Shillings." : d.heroSub}</p>
+            {xmas && (
+              <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-white">
+                <span className="font-semibold">⏰ Order for Christmas delivery in:</span>
+                <Countdown to={deadline.toISOString()} />
+              </div>
+            )}
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/products" className="btn-primary px-8 py-3.5 text-base">{d.shopNow} →</Link>
+              <Link href={xmas ? "#christmas" : "/products"} className={`btn px-8 py-3.5 text-base text-white ${xmas ? "bg-[#c8102e] hover:bg-[#a50d26]" : "bg-brand-500 hover:bg-brand-600"}`}>{xmas ? "🎄 Shop Christmas deals" : `${d.shopNow} →`}</Link>
               <Link href="#how" className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15">{d.howItWorks}</Link>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-2 text-xs text-ink-300">
@@ -63,6 +84,38 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* CHRISTMAS DEALS (only in season, see lib/season.ts) */}
+      {xmas && (
+        <section id="christmas" className="mx-auto max-w-7xl scroll-mt-28 px-4 pt-12">
+          <div className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink-100">
+            <div className="xmas-stripe h-2" />
+            <div className="relative bg-gradient-to-r from-[#c8102e] to-[#8f0b21] px-6 py-6 text-white md:px-8">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-extrabold md:text-3xl">🎄 Christmas Deals</h2>
+                  <p className="mt-1 text-sm text-white/85">Gifts for the whole family, flown in from China. Book with {config.bookingDepositPercent}% and pay the rest when it lands.</p>
+                </div>
+                <div className="text-sm">
+                  <div className="mb-1 text-white/85">Order before Christmas cut-off:</div>
+                  <Countdown to={deadline.toISOString()} />
+                </div>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {GIFT_LINKS.map(([l, h]) => (
+                  <Link key={h} href={h} className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium ring-1 ring-white/25 hover:bg-white/25">{l}</Link>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4 p-4 md:grid-cols-4 md:p-6">
+              {gifts.map((p) => (
+                <ProductCard key={p.id} p={p} rates={rates} currency={currency} locale={locale} badge="🎁 Gift idea" />
+              ))}
+            </div>
+            <div className="xmas-stripe h-2" />
+          </div>
+        </section>
+      )}
+
       {/* CATEGORIES */}
       <section className="mx-auto max-w-7xl px-4 pt-12">
         <h2 className="h2">{d.categories}</h2>
@@ -79,7 +132,7 @@ export default async function Home() {
       {/* TRENDING */}
       <section className="mx-auto max-w-7xl px-4 pt-14">
         <div className="flex items-end justify-between">
-          <h2 className="h2">🔥 {d.trending}</h2>
+          <h2 className="h2">{xmas ? "⭐" : "🔥"} {d.trending}</h2>
           <Link href="/products" className="text-sm font-semibold text-brand-600">See all →</Link>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">

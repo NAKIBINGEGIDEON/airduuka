@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import { ShopProvider } from "@/components/ShopProvider";
 import { config } from "@/lib/config";
 import { getPrefs } from "@/lib/prefs";
+import { christmasOn, christmasOrderDeadline } from "@/lib/season";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
@@ -18,11 +19,13 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { currency, locale, rates, d } = await getPrefs();
+  const xmas = christmasOn();
+  const cutoff = christmasOrderDeadline().toLocaleDateString("en-UG", { day: "numeric", month: "long", timeZone: "Africa/Kampala" });
   return (
     <html lang={locale} className={font.variable}>
       <body className="font-sans">
         <ShopProvider currency={currency} locale={locale} fromUgx={rates.fromUgx}>
-          <Header d={d} />
+          <Header d={d} xmas={xmas ? cutoff : undefined} />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
           <a href={`https://wa.me/${config.whatsapp}`} className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-leaf-500 text-2xl text-white shadow-card hover:bg-leaf-600" aria-label="Chat on WhatsApp">💬</a>

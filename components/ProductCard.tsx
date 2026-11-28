@@ -4,14 +4,18 @@ import { unitPriceUGX } from "@/lib/pricing";
 import { t } from "@/lib/translate";
 import type { Product } from "@/lib/types";
 
-export default function ProductCard({ p, rates, currency, locale }: { p: Product; rates: FxRates; currency: string; locale: string }) {
+export default function ProductCard({ p, rates, currency, locale, badge }: { p: Product; rates: FxRates; currency: string; locale: string; badge?: string }) {
   const price = unitPriceUGX(p, rates);
   return (
     <Link href={`/products/${p.slug}`} className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-ink-100 transition hover:-translate-y-0.5 hover:ring-brand-300">
       <div className="relative aspect-square overflow-hidden bg-ink-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={p.images[0]} alt={t(p.title, locale)} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" />
-        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-700">{p.source.platform}</span>
+        {badge ? (
+          <span className="absolute left-2 top-2 rounded-full bg-[#1f7a3d] px-2.5 py-1 text-[10px] font-bold uppercase text-white shadow">{badge}</span>
+        ) : (
+          <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-700">{p.source.platform}</span>
+        )}
         {p.stock === "preorder" && <span className="absolute right-2 top-2 rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Pre-order</span>}
       </div>
       <div className="flex flex-1 flex-col p-3.5">

@@ -65,10 +65,14 @@ Instagram and TikTok need real photos (JPG/PNG), so use real product images when
 
 Single products can also get a fixed price in Admin → Products.
 
-## 8. Your own domain (later)
+## 8. Christmas theme
+From 20 November to 6 January the site shows a Christmas look on its own: a red banner with the order-by date, snowfall, a Christmas hero, a "Christmas Deals" section with a countdown and gift links. After 6 January it switches off without you doing anything.
+To force it, set `SEASON=christmas` (always on) or `SEASON=off` (always off) in Vercel, then redeploy. The order-by date (7 December) is in `lib/season.ts`.
+
+## 9. Your own domain (later)
 Buy `airduuka.com` or `airduuka.co.ug`, then Vercel → Settings → Domains → Add. Set `NEXT_PUBLIC_SITE_URL` to it.
 
-## 9. Before launch
+## 10. Before launch
 - Update the WhatsApp number, phone and social links in `lib/config.ts` and `app/community/page.tsx`.
 - Ask a native speaker to check the Luganda and Swahili text in `lib/i18n.ts`.
 - Replace the sample products (free Pexels stock photos) with real imports: Admin → Products → “Remove sample products”.

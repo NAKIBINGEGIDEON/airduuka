@@ -6,10 +6,12 @@ import { CURRENCIES } from "@/lib/config";
 import { LOCALES, type Dict } from "@/lib/i18n";
 import { setPref, useShop } from "./ShopProvider";
 
-export function Logo({ light = false }: { light?: boolean }) {
+export function Logo({ light = false, xmas = false }: { light?: boolean; xmas?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2" aria-label="Airduuka home">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-lg text-white shadow-sm">✈</span>
+      <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-lg text-white shadow-sm">
+        ✈{xmas && <span className="absolute -right-2 -top-3 rotate-12 text-base">🎅</span>}
+      </span>
       <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-ink-900"}`}>
         Air<span className="text-brand-500">duuka</span>
       </span>
@@ -17,12 +19,17 @@ export function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-export default function Header({ d }: { d: Dict }) {
+export default function Header({ d, xmas }: { d: Dict; xmas?: string }) {
   const { count, currency, locale } = useShop();
   const [q, setQ] = useState("");
   const router = useRouter();
   return (
     <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/90 backdrop-blur">
+      {xmas && (
+        <Link href="/#christmas" className="block bg-[#c8102e] px-4 py-2 text-center text-[13px] font-semibold text-white">
+          🎄 Christmas Deals are here! Order by <u>{xmas}</u> to receive your gifts before Christmas 🎁
+        </Link>
+      )}
       <div className="bg-ink-900 text-[12px] text-ink-100">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5">
           <span className="truncate">✈️ China ➜ Kampala in 10–18 days · Pay with MTN MoMo, Airtel Money or card</span>
@@ -41,7 +48,7 @@ export default function Header({ d }: { d: Dict }) {
         </div>
       </div>
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-        <Logo />
+        <Logo xmas={Boolean(xmas)} />
         <form
           className="mx-2 hidden flex-1 md:flex"
           onSubmit={(e) => {
