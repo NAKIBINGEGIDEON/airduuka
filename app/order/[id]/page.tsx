@@ -4,6 +4,7 @@ import PayBalance from "@/components/PayBalance";
 import { get } from "@/lib/db";
 import { formatMoney } from "@/lib/fx";
 import { STATUS_LABEL } from "@/lib/orders";
+import { config } from "@/lib/config";
 import { getPrefs } from "@/lib/prefs";
 import type { OrderStatus } from "@/lib/types";
 
@@ -25,6 +26,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <p className="mt-2 text-ink-500">Order <b className="text-ink-900">{o.ref}</b> · {STATUS_LABEL[o.status]}</p>
         {o.status === "pending_payment" && o.payment?.link && <a href={o.payment.link} className="btn-primary mt-5">Complete payment</a>}
         {o.status !== "pending_payment" && o.status !== "cancelled" && balance > 0 && <PayBalance orderId={o.id} label={`Pay balance ${m(balance)} with Mobile Money or card`} />}
+        <p className="mt-5 text-sm text-ink-500">
+          Questions about this order?{" "}
+          <a className="font-semibold text-leaf-600" href={`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(`Hello Airduuka, about my order ${o.ref}`)}`}>WhatsApp {config.supportPhone}</a>
+        </p>
       </div>
       <div className="card mt-6 p-6">
         <h2 className="font-bold">Tracking</h2>

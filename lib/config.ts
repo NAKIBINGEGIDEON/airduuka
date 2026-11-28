@@ -12,8 +12,10 @@ export const config = {
   clearancePercent: num(process.env.CLEARANCE_PERCENT, 50),
   bookingDepositPercent: num(process.env.BOOKING_DEPOSIT_PERCENT, 30),
   deliveryDays: "10–18 days",
-  supportPhone: "+256 700 000 000",
-  whatsapp: "256700000000",
+  // Business contact (gideon, 2026-11-28). Override with env vars if they change.
+  supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+256 768 465 981",
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || "256768465981",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "nakibingegideon7@gmail.com",
 };
 
 export const CURRENCIES = [

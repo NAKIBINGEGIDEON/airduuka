@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "./Header";
+import { config } from "@/lib/config";
 
 export default function Footer() {
   const [phone, setPhone] = useState("");
@@ -40,7 +41,9 @@ export default function Footer() {
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/track">Track my order</Link></li>
             <li><Link href="/#how">How it works</Link></li>
-            <li><a href="https://wa.me/256700000000">WhatsApp support</a></li>
+            <li><a href={`https://wa.me/${config.whatsapp}`}>WhatsApp {config.supportPhone}</a></li>
+            <li><a href={`tel:+${config.whatsapp}`}>Call us</a></li>
+            <li><a href={`mailto:${config.supportEmail}`} className="break-all">{config.supportEmail}</a></li>
             <li><Link href="/admin">Seller login</Link></li>
           </ul>
         </div>

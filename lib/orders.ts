@@ -1,3 +1,4 @@
+import { notifyOwner } from "./notify";
 import { config } from "./config";
 import { get, list, upsert, uid } from "./db";
 import { getRates } from "./fx";
@@ -62,7 +63,9 @@ export async function createOrder(input: CheckoutInput): Promise<Order> {
     createdAt: now,
     updatedAt: now,
   };
-  return upsert("orders", order);
+  const saved = await upsert("orders", order);
+  await notifyOwner(saved, "new_order");
+  return saved;
 }
 
 export async function recordPayment(orderId: string, amount: number, provider: "flutterwave" | "demo", txId?: string, raw?: unknown) {
@@ -71,7 +74,9 @@ export async function recordPayment(orderId: string, amount: number, provider: "
   if (txId && o.payment?.txId === txId) return o; // idempotent
   const paid = o.amountPaidUGX + amount;
   const status = paid >= o.totalUGX ? "paid" : "booked";
-  return upsert("orders", { ...o, amountPaidUGX: paid, status: o.status === "pending_payment" || o.status === "booked" ? status : o.status, payment: { provider, txId, raw }, updatedAt: new Date().toISOString() });
+  const saved = await upsert("orders", { ...o, amountPaidUGX: paid, status: o.status === "pending_payment" || o.status === "booked" ? status : o.status, payment: { provider, txId, raw }, updatedAt: new Date().toISOString() });
+  await notifyOwner(saved, "payment");
+  return saved;
 }
 
 export async function findOrderByRef(ref: string) {
