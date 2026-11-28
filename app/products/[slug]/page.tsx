@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCart from "@/components/AddToCart";
 import Gallery from "@/components/Gallery";
+import Track from "@/components/Track";
 import ProductCard from "@/components/ProductCard";
 import { config } from "@/lib/config";
 import { list } from "@/lib/db";
@@ -35,6 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const ld = { "@context": "https://schema.org", "@type": "Product", name: p.title.en, description: p.description.en, offers: { "@type": "Offer", priceCurrency: "UGX", price, availability: "https://schema.org/InStock" } };
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
+      <Track type="view" productId={p.id} category={p.category} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <nav className="text-xs text-ink-500"><Link href="/products">Products</Link> / <Link href={`/products?cat=${p.category}`} className="capitalize">{p.category}</Link></nav>
       <div className="mt-4 grid gap-10 md:grid-cols-2">
@@ -46,7 +48,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <h1 className="mt-3 text-2xl font-extrabold leading-tight md:text-3xl">{t(p.title, locale)}</h1>
           {p.title.zh && <p className="mt-1 text-xs text-ink-300">{p.title.zh}</p>}
-          <AddToCart productId={p.id} basePriceUGX={price} baseShipUGX={ship.totalUGX} variants={variants} sizes={p.sizes} d={{ addToCart: d.addToCart, bookNow: d.bookNow, shippingNote: d.shippingNote }} depositPercent={config.bookingDepositPercent} />
+          <AddToCart productId={p.id} category={p.category} basePriceUGX={price} baseShipUGX={ship.totalUGX} variants={variants} sizes={p.sizes} d={{ addToCart: d.addToCart, bookNow: d.bookNow, shippingNote: d.shippingNote }} depositPercent={config.bookingDepositPercent} />
           <div className="card mt-6 divide-y divide-ink-100 text-sm">
             <div className="flex justify-between p-4"><span className="text-ink-500">✈️ {d.deliveredIn}</span><b>{config.deliveryDays}</b></div>
             <div className="flex justify-between p-4"><span className="text-ink-500">Air freight (est.)</span><b>{formatMoney(ship.freightUGX, currency, rates)}</b></div>

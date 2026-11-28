@@ -2,10 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useShop } from "./ShopProvider";
+import { track } from "./Track";
 
 interface V { id: string; name: string; priceUGX: number; shipUGX: number; image?: string }
 
-export default function AddToCart({ productId, basePriceUGX, baseShipUGX, variants, sizes = [], d, depositPercent }: { productId: string; basePriceUGX: number; baseShipUGX: number; variants: V[]; sizes?: string[]; d: { addToCart: string; bookNow: string; shippingNote: string }; depositPercent: number }) {
+export default function AddToCart({ productId, category, basePriceUGX, baseShipUGX, variants, sizes = [], d, depositPercent }: { productId: string; category?: string; basePriceUGX: number; baseShipUGX: number; variants: V[]; sizes?: string[]; d: { addToCart: string; bookNow: string; shippingNote: string }; depositPercent: number }) {
   const { add, money, currency } = useShop();
   const router = useRouter();
   const [vid, setVid] = useState(variants[0]?.id);
@@ -21,6 +22,7 @@ export default function AddToCart({ productId, basePriceUGX, baseShipUGX, varian
       setNeedSize(true);
       return false;
     }
+    track("cart", { productId, category });
     return true;
   };
   const v = variants.find((x) => x.id === vid);

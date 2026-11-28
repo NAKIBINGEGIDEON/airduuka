@@ -1,9 +1,9 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { seedProducts, seedCommunity } from "./seed";
-import type { CommunityPost, Order, Product, SocialPost, Subscriber } from "./types";
+import type { CommunityPost, Event, Order, Product, SocialPost, Subscriber } from "./types";
 
-type Collections = { products: Product; orders: Order; social_posts: SocialPost; community_posts: CommunityPost; subscribers: Subscriber };
+type Collections = { products: Product; orders: Order; social_posts: SocialPost; community_posts: CommunityPost; subscribers: Subscriber; events: Event };
 type Name = keyof Collections;
 
 const SUPA_URL = process.env.SUPABASE_URL;
@@ -39,10 +39,11 @@ async function loadLocal(): Promise<Local> {
   try {
     mem = JSON.parse(await fs.readFile(FILE, "utf8")) as Local;
     mem.subscribers ??= [];
+    mem.events ??= [];
     // add any new built-in products (e.g. real products added in code) that the file doesn't have yet
     for (const p of seedProducts()) if (!p.id.startsWith("seed_") && !mem.products.some((x) => x.id === p.id)) mem.products.push(p);
   } catch {
-    mem = { products: seedProducts(), orders: [], social_posts: [], community_posts: seedCommunity(), subscribers: [] };
+    mem = { products: seedProducts(), orders: [], social_posts: [], community_posts: seedCommunity(), subscribers: [], events: [] };
     await saveLocal();
   }
   return mem!;
@@ -55,7 +56,7 @@ async function saveLocal() {
 /* ---------------- Public API ---------------- */
 export async function list<N extends Name>(name: N): Promise<Collections[N][]> {
   if (useSupabase) {
-    const rows = await supa<{ data: Collections[N] }[]>("GET", `${name}?select=data&order=created_at.desc`);
+    const rows = await supa<{ data: Collections[N] }[]>("GET", `${name}?select=data&order=created_at.desc${name === "events" ? "&limit=5000" : ""}`);
     // Fresh install: show sample products until the first real import (a social post exists after any import)
     if (name === "products" && rows.length === 0 && (await supa<unknown[]>("GET", "social_posts?select=id&limit=1")).length === 0) {
       for (const p of seedProducts()) await upsert("products", p);

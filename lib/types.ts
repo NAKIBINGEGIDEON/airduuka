@@ -34,6 +34,8 @@ export interface Product {
   createdAt: string;
   updatedAt: string;
   socialPostedAt?: string;
+  views?: number; // product page views (for "Trending now")
+  carts?: number; // times added to cart
 }
 
 export interface CartLine {
@@ -103,5 +105,15 @@ export interface Subscriber {
   id: string;
   channel: "whatsapp" | "email";
   contact: string; // phone in international format (2567...) or email
+  createdAt: string;
+}
+
+export interface Event {
+  id: string;
+  type: "visit" | "view" | "search" | "cart";
+  productId?: string;
+  category?: string;
+  q?: string;
+  source?: string; // where the visitor came from: facebook, tiktok, whatsapp, google, direct…
   createdAt: string;
 }

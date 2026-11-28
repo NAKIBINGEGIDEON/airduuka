@@ -13,3 +13,7 @@ alter table subscribers enable row level security;
 
 -- Public bucket for product photos (uploaded from your phone or copied from Taobao/Pinduoduo)
 insert into storage.buckets (id, name, public) values ('product-images', 'product-images', true) on conflict (id) do nothing;
+
+-- Visitor activity (views, searches, add-to-cart, traffic source) for recommendations and the dashboard
+create table if not exists events (id text primary key, data jsonb not null, created_at timestamptz default now());
+alter table events enable row level security;

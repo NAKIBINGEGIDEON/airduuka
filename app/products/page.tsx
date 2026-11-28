@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
+import Track from "@/components/Track";
 import { CATEGORIES } from "@/lib/config";
 import { list } from "@/lib/db";
 import { getPrefs } from "@/lib/prefs";
@@ -23,6 +24,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const link = (o: Record<string, string>) => "/products?" + new URLSearchParams({ ...(q && { q }), ...(cat && { cat }), ...(max && { max }), sort, ...o }).toString();
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
+      {(q || cat) && <Track type="search" q={q || undefined} category={cat || undefined} />}
       <h1 className="h2">{q ? `Results for “${q}”` : Number(max) > 0 ? `🎁 Gifts under UGX ${Number(max).toLocaleString()}` : cat ? CATEGORIES.find((c) => c.id === cat)?.en : d.allProducts}</h1>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={link({ cat: "" })} className={`rounded-full px-4 py-1.5 text-sm ring-1 ${!cat ? "bg-ink-900 text-white ring-ink-900" : "bg-white ring-ink-100"}`}>All</Link>

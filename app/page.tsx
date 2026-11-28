@@ -1,88 +1,108 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import Countdown from "@/components/Countdown";
 import ProductCard from "@/components/ProductCard";
+import Snow from "@/components/Snow";
 import { CATEGORIES, config } from "@/lib/config";
 import { list } from "@/lib/db";
-import Countdown from "@/components/Countdown";
-import Snow from "@/components/Snow";
+import { INTEREST_COOKIE, hasInterest, parseInterest } from "@/lib/interest";
 import { getPrefs } from "@/lib/prefs";
+import { rankProducts } from "@/lib/recommend";
 import { christmasOn, christmasOrderDeadline } from "@/lib/season";
+import type { Product } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+const GIFT_LINKS = [
+  ["🎁 Under UGX 50,000", "/products?max=50000"],
+  ["💝 Gifts for her", "/products?cat=fashion"],
+  ["🎮 Gifts for him", "/products?cat=electronics"],
+  ["🧸 For the kids", "/products?cat=kids"],
+  ["📱 Gadgets", "/products?cat=phones"],
+];
+
 export default async function Home() {
   const { currency, locale, rates, d } = await getPrefs();
+  const interest = parseInterest((await cookies()).get(INTEREST_COOKIE)?.value);
+  const personal = hasInterest(interest);
   const products = await list("products");
-  const featured = products.filter((p) => p.featured).slice(0, 8);
-  const latest = products.slice(0, 8);
+  const { forYou, trending, recent } = rankProducts(products, interest);
+  const main = (personal ? forYou : trending).slice(0, 12);
+  const shown = new Set(main.map((p) => p.id));
+  const moreTrending = trending.filter((p) => !shown.has(p.id)).slice(0, 8);
+  const latest = products.filter((p) => !shown.has(p.id)).slice(0, 8);
   const reviews = (await list("community_posts")).filter((c) => c.kind === "review").slice(0, 3);
   const xmas = christmasOn();
   const deadline = christmasOrderDeadline();
-  // Gift picks: featured items first, then everything else in stock
   const gifts = [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured)].filter((p) => p.stock !== "out_of_stock").slice(0, 8);
-  const GIFT_LINKS = [
-    ["🎁 Under UGX 50,000", "/products?max=50000"],
-    ["💝 Gifts for her", "/products?cat=fashion"],
-    ["🎮 Gifts for him", "/products?cat=electronics"],
-    ["🧸 For the kids", "/products?cat=kids"],
-    ["📱 Gadgets", "/products?cat=phones"],
-  ];
+  // Categories the visitor likes come first
+  const cats = [...CATEGORIES].sort((a, b) => (interest.c[b.id] ?? 0) - (interest.c[a.id] ?? 0));
+  const grid = (items: Product[], badge?: string) => (
+    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      {items.map((p) => <ProductCard key={p.id} p={p} rates={rates} currency={currency} locale={locale} badge={badge} />)}
+    </div>
+  );
+
   return (
     <>
-      {/* HERO */}
+      {/* SLIM PROMO STRIP – products come right after it */}
       <section className={`relative overflow-hidden ${xmas ? "bg-[#0d2a1c]" : "bg-ink-900"}`}>
         <div className={`absolute inset-0 ${xmas ? "bg-[radial-gradient(ellipse_at_top_right,rgba(200,16,46,.55),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(31,157,85,.45),transparent_50%)]" : "bg-[radial-gradient(ellipse_at_top_right,rgba(245,118,11,.45),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(31,157,85,.35),transparent_50%)]"}`} />
         {xmas && <Snow />}
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-20">
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 md:flex-row md:items-center md:justify-between md:py-6">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-brand-200 ring-1 ring-white/15">{xmas ? "🎄 Merry Christmas from Airduuka" : "🇨🇳 ➜ 🇺🇬 Direct from China to Uganda"}</span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-white md:text-5xl">{xmas ? "Christmas gifts from China, delivered to your door 🎁" : d.heroTitle}</h1>
-            <p className="mt-5 max-w-lg text-base text-ink-300 md:text-lg">{xmas ? "Make this Christmas special for the whole family. Pay or book with Mobile Money, priced in Shillings." : d.heroSub}</p>
-            {xmas && (
-              <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-white">
-                <span className="font-semibold">⏰ Order for Christmas delivery in:</span>
-                <Countdown to={deadline.toISOString()} />
-              </div>
-            )}
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={xmas ? "#christmas" : "/products"} className={`btn px-8 py-3.5 text-base text-white ${xmas ? "bg-[#c8102e] hover:bg-[#a50d26]" : "bg-brand-500 hover:bg-brand-600"}`}>{xmas ? "🎄 Shop Christmas deals" : `${d.shopNow} →`}</Link>
-              <Link href="#how" className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15">{d.howItWorks}</Link>
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-2 text-xs text-ink-300">
-              {["MTN MoMo", "Airtel Money", "Visa", "Mastercard"].map((m) => (
-                <span key={m} className="rounded-md bg-white/10 px-2.5 py-1 font-semibold text-white">{m}</span>
-              ))}
-            </div>
+            <h1 className="text-xl font-extrabold leading-tight text-white md:text-2xl">{xmas ? "🎄 Christmas gifts from China, delivered to your door" : d.heroTitle}</h1>
+            <p className="mt-1 text-sm text-ink-300">Prices in UGX · Pay or book with MTN MoMo, Airtel Money or card · {config.deliveryDays}</p>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            {featured.slice(0, 6).map((p, i) => (
-              <Link key={p.id} href={`/products/${p.slug}`} className={`overflow-hidden rounded-2xl ring-1 ring-white/10 ${i % 2 ? "translate-y-6" : ""}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.images[0]} alt="" className="aspect-square w-full object-cover" />
-              </Link>
-            ))}
-          </div>
+          {xmas ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm text-white">
+              <span>⏰ Order for Christmas in</span>
+              <Countdown to={deadline.toISOString()} />
+              <Link href="#christmas" className="rounded-full bg-[#c8102e] px-4 py-2 font-semibold hover:bg-[#a50d26]">Christmas deals →</Link>
+            </div>
+          ) : (
+            <Link href="/products" className="btn-primary w-fit">{d.shopNow} →</Link>
+          )}
         </div>
       </section>
 
-      {/* TRUST BAR */}
-      <section className="border-b border-ink-100 bg-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-5 text-sm md:grid-cols-4">
-          {[
-            ["💸", "Prices in UGX", "No hidden currency surprises"],
-            ["📲", "Mobile Money", "MTN & Airtel, or card"],
-            ["🧾", `Book with ${config.bookingDepositPercent}%`, "Pay the rest on arrival"],
-            ["🚚", "Delivery countrywide", "Kampala pickup or boda delivery"],
-          ].map(([i, a, b]) => (
-            <div key={a} className="flex items-center gap-3">
-              <span className="text-2xl">{i}</span>
-              <div>
-                <div className="font-semibold">{a}</div>
-                <div className="text-xs text-ink-500">{b}</div>
-              </div>
-            </div>
+      {/* CATEGORY CHIPS */}
+      <nav className="border-b border-ink-100 bg-white">
+        <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
+          {cats.map((c) => (
+            <Link key={c.id} href={`/products?cat=${c.id}`} className="flex shrink-0 items-center gap-1.5 rounded-full bg-ink-100/60 px-3.5 py-1.5 text-sm font-medium hover:bg-brand-50 hover:text-brand-700">
+              <span>{c.icon}</span>
+              {(c as Record<string, string>)[locale] || c.en}
+            </Link>
           ))}
         </div>
+      </nav>
+
+      {/* MAIN PRODUCTS: personalised when we know the visitor, otherwise what's trending */}
+      <section className="mx-auto max-w-7xl px-4 pt-6">
+        <div className="flex items-end justify-between">
+          <h2 className="text-xl font-extrabold md:text-2xl">{personal ? "✨ Recommended for you" : `🔥 Trending now`}</h2>
+          <Link href="/products" className="text-sm font-semibold text-brand-600">See all →</Link>
+        </div>
+        {personal && <p className="text-xs text-ink-500">Based on what you&apos;ve viewed and searched</p>}
+        {grid(main)}
       </section>
+
+      {/* RECENTLY VIEWED */}
+      {recent.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-10">
+          <h2 className="text-lg font-extrabold">👀 Continue where you left off</h2>
+          <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
+            {recent.slice(0, 8).map((p) => (
+              <Link key={p.id} href={`/products/${p.slug}`} className="w-32 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-ink-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.images[0]} alt="" className="aspect-square w-full object-cover" />
+                <div className="line-clamp-2 p-2 text-xs">{p.title.en}</div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* CHRISTMAS DEALS (only in season, see lib/season.ts) */}
       {xmas && (
@@ -106,43 +126,27 @@ export default async function Home() {
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 p-4 md:grid-cols-4 md:p-6">
-              {gifts.map((p) => (
-                <ProductCard key={p.id} p={p} rates={rates} currency={currency} locale={locale} badge="🎁 Gift idea" />
-              ))}
-            </div>
+            <div className="p-4 md:p-6">{grid(gifts, "🎁 Gift idea")}</div>
             <div className="xmas-stripe h-2" />
           </div>
         </section>
       )}
 
-      {/* CATEGORIES */}
-      <section className="mx-auto max-w-7xl px-4 pt-12">
-        <h2 className="h2">{d.categories}</h2>
-        <div className="mt-5 grid grid-cols-4 gap-3 md:grid-cols-8">
-          {CATEGORIES.map((c) => (
-            <Link key={c.id} href={`/products?cat=${c.id}`} className="card flex flex-col items-center gap-2 px-2 py-4 text-center text-xs font-medium hover:ring-brand-300">
-              <span className="text-3xl">{c.icon}</span>
-              {(c as Record<string, string>)[locale] || c.en}
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* MORE PRODUCTS */}
+      {personal && moreTrending.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-12">
+          <h2 className="text-xl font-extrabold md:text-2xl">🔥 Trending in Uganda</h2>
+          {grid(moreTrending)}
+        </section>
+      )}
+      {latest.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-12">
+          <h2 className="text-xl font-extrabold md:text-2xl">🆕 {d.newArrivals}</h2>
+          {grid(latest)}
+        </section>
+      )}
 
-      {/* TRENDING */}
-      <section className="mx-auto max-w-7xl px-4 pt-14">
-        <div className="flex items-end justify-between">
-          <h2 className="h2">{xmas ? "⭐" : "🔥"} {d.trending}</h2>
-          <Link href="/products" className="text-sm font-semibold text-brand-600">See all →</Link>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {featured.map((p) => (
-            <ProductCard key={p.id} p={p} rates={rates} currency={currency} locale={locale} />
-          ))}
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
+      {/* INFO – lower down, for people who want to know more */}
       <section id="how" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-16">
         <div className="card grid gap-8 p-8 md:grid-cols-4">
           <div className="md:col-span-4">
@@ -164,18 +168,26 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* NEW ARRIVALS */}
-      <section className="mx-auto max-w-7xl px-4 pt-14">
-        <h2 className="h2">🆕 {d.newArrivals}</h2>
-        <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {latest.map((p) => (
-            <ProductCard key={p.id} p={p} rates={rates} currency={currency} locale={locale} />
+      <section className="mx-auto max-w-7xl px-4 pt-10">
+        <div className="grid grid-cols-2 gap-4 rounded-2xl bg-white p-5 text-sm ring-1 ring-ink-100 md:grid-cols-4">
+          {[
+            ["💸", "Prices in UGX", "No hidden currency surprises"],
+            ["📲", "Mobile Money", "MTN & Airtel, or card"],
+            ["🧾", `Book with ${config.bookingDepositPercent}%`, "Pay the rest on arrival"],
+            ["🚚", "Delivery countrywide", "Kampala pickup or boda delivery"],
+          ].map(([i, a, b]) => (
+            <div key={a} className="flex items-center gap-3">
+              <span className="text-2xl">{i}</span>
+              <div>
+                <div className="font-semibold">{a}</div>
+                <div className="text-xs text-ink-500">{b}</div>
+              </div>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* REVIEWS */}
-      <section className="mx-auto max-w-7xl px-4 pt-14">
+      <section className="mx-auto max-w-7xl px-4 pt-12">
         <div className="flex items-end justify-between">
           <h2 className="h2">💬 What Ugandans are saying</h2>
           <Link href="/community" className="text-sm font-semibold text-brand-600">Join the community →</Link>

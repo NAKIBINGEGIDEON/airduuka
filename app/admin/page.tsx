@@ -12,7 +12,17 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard", robots: { index: false } };
 
 export default async function Admin() {
-  const [orders, products, subs, rates] = await Promise.all([list("orders"), list("products"), list("subscribers"), getRates()]);
+  const [orders, products, subs, rates, events] = await Promise.all([list("orders"), list("products"), list("subscribers"), getRates(), list("events")]);
+  const since = Date.now() - 7 * 86_400_000;
+  const week = events.filter((e) => Date.parse(e.createdAt) >= since);
+  const count = (arr: (string | undefined)[]) => Object.entries(arr.filter(Boolean).reduce<Record<string, number>>((m, k) => ((m[k!] = (m[k!] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
+  const sources = count(week.filter((e) => e.type === "visit").map((e) => e.source ?? "direct"));
+  const searches = count(week.filter((e) => e.type === "search" && e.q).map((e) => e.q)).slice(0, 8);
+  const titles = Object.fromEntries(products.map((p) => [p.id, p.title.en]));
+  const viewed = count(week.filter((e) => e.type === "view").map((e) => e.productId)).slice(0, 8);
+  const carted = count(week.filter((e) => e.type === "cart").map((e) => e.productId));
+  const cartMap = Object.fromEntries(carted);
+  const visits = week.filter((e) => e.type === "visit").length;
   const paid = orders.filter((o) => o.amountPaidUGX > 0);
   const revenue = paid.reduce((s, o) => s + o.amountPaidUGX, 0);
   const setup = [
@@ -45,6 +55,40 @@ export default async function Admin() {
                 {!orders.length && <tr><td className="py-6 text-center text-ink-500">No orders yet. Share your link on WhatsApp to get the first one!</td></tr>}
               </tbody>
             </table>
+          </div>
+          <div className="card p-6 lg:order-last lg:col-span-3">
+            <h2 className="font-bold">What customers want (last 7 days)</h2>
+            <div className="mt-4 grid gap-6 md:grid-cols-3">
+              <div>
+                <h3 className="text-xs font-bold uppercase text-ink-500">Where visitors come from · {visits} visits</h3>
+                <ul className="mt-2 space-y-1.5 text-sm">
+                  {sources.map(([k, n]) => (
+                    <li key={k}>
+                      <div className="flex justify-between capitalize"><span>{k}</span><b>{n}</b></div>
+                      <div className="mt-0.5 h-1.5 rounded-full bg-ink-100"><div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${(n / Math.max(1, visits)) * 100}%` }} /></div>
+                    </li>
+                  ))}
+                  {!sources.length && <li className="text-ink-500">No visits yet</li>}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-xs font-bold uppercase text-ink-500">Most viewed products</h3>
+                <ol className="mt-2 space-y-1.5 text-sm">
+                  {viewed.map(([id, n]) => (
+                    <li key={id} className="flex justify-between gap-2"><span className="line-clamp-1">{titles[id] ?? id}</span><span className="shrink-0 text-ink-500">{n} views{cartMap[id] ? ` · ${cartMap[id]} 🛒` : ""}</span></li>
+                  ))}
+                  {!viewed.length && <li className="text-ink-500">No views yet</li>}
+                </ol>
+              </div>
+              <div>
+                <h3 className="text-xs font-bold uppercase text-ink-500">What people search for</h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {searches.map(([q, n]) => <span key={q} className="rounded-full bg-ink-100 px-3 py-1 text-sm">{q} <b className="text-ink-500">{n}</b></span>)}
+                  {!searches.length && <span className="text-sm text-ink-500">No searches yet</span>}
+                </div>
+                <p className="mt-3 text-xs text-ink-500">Searches with no matching product are ideas for what to import next.</p>
+              </div>
+            </div>
           </div>
           <div className="card p-6">
             <h2 className="font-bold">Setup checklist</h2>

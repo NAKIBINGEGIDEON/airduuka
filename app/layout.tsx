@@ -4,6 +4,7 @@ import "./globals.css";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { ShopProvider } from "@/components/ShopProvider";
+import Track from "@/components/Track";
 import { config } from "@/lib/config";
 import { getPrefs } from "@/lib/prefs";
 import { christmasOn, christmasOrderDeadline } from "@/lib/season";
@@ -25,6 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} className={font.variable}>
       <body className="font-sans">
         <ShopProvider currency={currency} locale={locale} fromUgx={rates.fromUgx}>
+          <Track type="visit" />
           <Header d={d} xmas={xmas ? cutoff : undefined} />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
