@@ -27,7 +27,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const p = await find((await params).slug);
   if (!p) notFound();
   const { currency, locale, rates, d } = await getPrefs();
-  const variants = p.variants.map((v) => ({ id: v.id, name: t(v.name, locale), priceUGX: unitPriceUGX(p, rates, v.id), shipUGX: shippingBreakdown(p, rates, 1, v.id).totalUGX }));
+  const variants = p.variants.map((v) => ({ id: v.id, name: t(v.name, locale), image: v.image, priceUGX: unitPriceUGX(p, rates, v.id), shipUGX: shippingBreakdown(p, rates, 1, v.id).totalUGX }));
   const price = unitPriceUGX(p, rates);
   const ship = shippingBreakdown(p, rates);
   const related = (await list("products")).filter((x) => x.category === p.category && x.id !== p.id).slice(0, 4);
@@ -41,12 +41,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <Gallery images={p.images} alt={t(p.title, locale)} />
         <div>
           <div className="flex gap-2 text-[11px] font-semibold uppercase tracking-wide">
-            <span className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700">From {p.source.platform}</span>
+            {p.source.platform !== "manual" && <span className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700">From {p.source.platform}</span>}
             {p.stock === "preorder" ? <span className="rounded-full bg-brand-100 px-2.5 py-1 text-brand-700">{d.preorder}</span> : <span className="rounded-full bg-green-100 px-2.5 py-1 text-leaf-600">Available</span>}
           </div>
           <h1 className="mt-3 text-2xl font-extrabold leading-tight md:text-3xl">{t(p.title, locale)}</h1>
           {p.title.zh && <p className="mt-1 text-xs text-ink-300">{p.title.zh}</p>}
-          <AddToCart productId={p.id} basePriceUGX={price} baseShipUGX={ship.totalUGX} variants={variants} d={{ addToCart: d.addToCart, bookNow: d.bookNow, shippingNote: d.shippingNote }} depositPercent={config.bookingDepositPercent} />
+          <AddToCart productId={p.id} basePriceUGX={price} baseShipUGX={ship.totalUGX} variants={variants} sizes={p.sizes} d={{ addToCart: d.addToCart, bookNow: d.bookNow, shippingNote: d.shippingNote }} depositPercent={config.bookingDepositPercent} />
           <div className="card mt-6 divide-y divide-ink-100 text-sm">
             <div className="flex justify-between p-4"><span className="text-ink-500">✈️ {d.deliveredIn}</span><b>{config.deliveryDays}</b></div>
             <div className="flex justify-between p-4"><span className="text-ink-500">Air freight (est.)</span><b>{formatMoney(ship.freightUGX, currency, rates)}</b></div>

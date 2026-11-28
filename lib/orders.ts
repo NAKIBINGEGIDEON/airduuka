@@ -13,11 +13,13 @@ export async function quote(lines: CartLine[], locale = "en") {
     if (!p || p.stock === "out_of_stock") continue;
     const qty = Math.max(1, Math.min(50, Math.floor(l.qty)));
     const v = l.variantId ? p.variants.find((x) => x.id === l.variantId) : undefined;
+    const size = l.size && p.sizes?.includes(l.size) ? l.size : undefined;
     out.push({
       productId: p.id,
       variantId: v?.id,
-      title: t(p.title, locale) + (v ? ` – ${t(v.name, locale)}` : ""),
-      image: p.images[0],
+      size,
+      title: t(p.title, locale) + (v ? ` – ${t(v.name, locale)}` : "") + (size ? ` – Size ${size}` : ""),
+      image: v?.image ?? p.images[0],
       qty,
       unitPriceUGX: unitPriceUGX(p, rates, v?.id),
       shippingUGX: shippingUGX(p, rates, qty, v?.id),

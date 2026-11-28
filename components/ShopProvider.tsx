@@ -10,7 +10,7 @@ interface Ctx {
   money: (ugx: number) => string;
   cart: CartLine[];
   add: (l: CartLine) => void;
-  setQty: (productId: string, variantId: string | undefined, qty: number) => void;
+  setQty: (productId: string, variantId: string | undefined, qty: number, size?: string) => void;
   clear: () => void;
   count: number;
   toast: string | null;
@@ -35,7 +35,7 @@ export function ShopProvider({ children, currency, locale, fromUgx }: { children
     } catch {}
   }, []);
   const add = (l: CartLine) => {
-    const i = cart.findIndex((x) => x.productId === l.productId && x.variantId === l.variantId);
+    const i = cart.findIndex((x) => x.productId === l.productId && x.variantId === l.variantId && x.size === l.size);
     const next = [...cart];
     if (i >= 0) next[i] = { ...next[i], qty: next[i].qty + l.qty };
     else next.push(l);
@@ -43,8 +43,8 @@ export function ShopProvider({ children, currency, locale, fromUgx }: { children
     setToast("Added to cart ✓");
     setTimeout(() => setToast(null), 1800);
   };
-  const setQty = (productId: string, variantId: string | undefined, qty: number) =>
-    save(cart.map((x) => (x.productId === productId && x.variantId === variantId ? { ...x, qty } : x)).filter((x) => x.qty > 0));
+  const setQty = (productId: string, variantId: string | undefined, qty: number, size?: string) =>
+    save(cart.map((x) => (x.productId === productId && x.variantId === variantId && x.size === size ? { ...x, qty } : x)).filter((x) => x.qty > 0));
   return (
     <ShopCtx.Provider
       value={{ currency, locale, fromUgx, money: (u) => formatMoney(u, currency, { fromUgx }), cart, add, setQty, clear: () => save([]), count: cart.reduce((s, l) => s + l.qty, 0), toast }}

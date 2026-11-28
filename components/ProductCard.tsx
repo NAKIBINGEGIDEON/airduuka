@@ -13,7 +13,7 @@ export default function ProductCard({ p, rates, currency, locale, badge }: { p: 
         <img src={p.images[0]} alt={t(p.title, locale)} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" />
         {badge ? (
           <span className="absolute left-2 top-2 rounded-full bg-[#1f7a3d] px-2.5 py-1 text-[10px] font-bold uppercase text-white shadow">{badge}</span>
-        ) : (
+        ) : p.source.platform === "manual" ? null : (
           <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-700">{p.source.platform}</span>
         )}
         {p.stock === "preorder" && <span className="absolute right-2 top-2 rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Pre-order</span>}

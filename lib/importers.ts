@@ -76,6 +76,8 @@ export interface ImportInput {
   priceCNY?: number;
   images?: string[];
   uploads?: string[]; // photos uploaded from the phone (data URLs)
+  colours?: string[]; // when given, photo N becomes the picture of colour N
+  sizes?: string[];
   weightKg?: number;
   category?: string;
 }
@@ -106,7 +108,10 @@ export async function importProduct(input: ImportInput): Promise<Product> {
     images: images.length ? images : ["/products/backpack.svg"],
     originPriceCNY: raw.priceCNY,
     weightKg: input.weightKg ?? raw.weightKg ?? 0.5,
-    variants: (raw.skus ?? []).map((s, i) => ({ id: `v${i}`, name: { en: s.name, zh: s.name }, originPriceCNY: s.priceCNY })),
+    variants: input.colours?.length
+      ? input.colours.map((c, i) => ({ id: `c${i}`, name: { en: c }, originPriceCNY: raw!.priceCNY, image: images[i] }))
+      : (raw.skus ?? []).map((s, i) => ({ id: `v${i}`, name: { en: s.name, zh: s.name }, originPriceCNY: s.priceCNY })),
+    sizes: input.sizes?.length ? input.sizes : undefined,
     source: { platform, url: input.url, itemId: input.url ? extractItemId(input.url) : undefined, lastSyncedAt: now },
     stock: "in_stock",
     createdAt: now,

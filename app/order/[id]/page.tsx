@@ -34,7 +34,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </div>
       <div className="card mt-6 divide-y divide-ink-100 text-sm">
         {o.lines.map((l) => (
-          <div key={l.productId + l.variantId} className="flex items-center gap-3 p-4">
+          <div key={l.productId + l.variantId + l.size} className="flex items-center gap-3 p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={l.image} alt="" className="h-12 w-12 rounded-lg object-cover" />
             <span className="flex-1">{l.qty}× {l.title}</span>

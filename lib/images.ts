@@ -58,7 +58,7 @@ export async function rehostRemote(url: string): Promise<string> {
 
 export async function processImages(links: string[], uploads: string[]) {
   const out: string[] = [];
-  for (const u of uploads.slice(0, 8)) out.push(await storeUpload(u));
+  for (const u of uploads.slice(0, 8)) out.push(u.startsWith("data:") ? await storeUpload(u) : u);
   for (const l of links.slice(0, 8 - out.length)) out.push(await rehostRemote(l));
   return out;
 }

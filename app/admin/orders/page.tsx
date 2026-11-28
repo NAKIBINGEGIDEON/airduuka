@@ -18,7 +18,7 @@ export default async function Page() {
                 <tr key={o.id} className="border-t border-ink-100 align-top">
                   <td className="p-3 font-mono text-xs">{o.ref}<div className="text-ink-500">{new Date(o.createdAt).toLocaleString("en-UG")}</div></td>
                   <td className="p-3">{o.customer.name}<div className="text-xs text-ink-500">{o.customer.phone} · {o.customer.district}<br />{o.customer.address}</div></td>
-                  <td className="p-3 text-xs">{o.lines.map((l) => <div key={l.productId + l.variantId}>{l.qty}× {l.title}</div>)}</td>
+                  <td className="p-3 text-xs">{o.lines.map((l) => <div key={l.productId + l.variantId + l.size}>{l.qty}× {l.title}</div>)}</td>
                   <td className="p-3">UGX {o.totalUGX.toLocaleString()}<div className="text-xs text-leaf-600">paid {o.amountPaidUGX.toLocaleString()}</div></td>
                   <td className="p-3 text-xs uppercase">{o.paymentMethod}<div className="normal-case text-ink-500">{o.payMode}</div></td>
                   <td className="p-3"><OrderStatusSelect id={o.id} status={o.status} /></td>

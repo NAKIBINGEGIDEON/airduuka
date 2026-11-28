@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { aiCampaigns } from "@/lib/ai";
 import { ADMIN_COOKIE, adminPassword, adminToken } from "@/lib/auth";
 import { get, list, remove, upsert } from "@/lib/db";
+import { storeUpload } from "@/lib/images";
 import { importProduct } from "@/lib/importers";
 import { publishProduct } from "@/lib/social";
 import type { OrderStatus, Product } from "@/lib/types";
@@ -20,8 +21,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       case "logout":
         (await cookies()).delete(ADMIN_COOKIE);
         return Response.json({ ok: true });
+      case "upload": // one photo at a time keeps each request well under Vercel's 4.5 MB limit
+        return Response.json({ url: await storeUpload(String(b.dataUrl ?? "")) });
       case "import": {
-        const p = await importProduct({ ...b, priceCNY: b.priceCNY ? Number(b.priceCNY) : undefined, weightKg: b.weightKg ? Number(b.weightKg) : undefined, images: String(b.images ?? "").split(/\s+/).filter((x) => /^(https?:)?\/\//.test(x)), uploads: Array.isArray(b.uploads) ? b.uploads : [] });
+        const p = await importProduct({ ...b, priceCNY: b.priceCNY ? Number(b.priceCNY) : undefined, weightKg: b.weightKg ? Number(b.weightKg) : undefined, images: String(b.images ?? "").split(/\s+/).filter((x) => /^(https?:)?\/\//.test(x)), uploads: Array.isArray(b.uploads) ? b.uploads : [], colours: splitList(b.colours), sizes: splitList(b.sizes) });
         await upsert("products", { ...p, featured: Boolean(b.featured) });
         const social = b.autopost === false ? null : await publishProduct(p.id);
         return Response.json({ product: p, social });
@@ -65,4 +68,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 400 });
   }
+}
+
+function splitList(v: unknown) {
+  return String(v ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 30);
 }

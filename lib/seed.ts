@@ -50,7 +50,7 @@ function realProducts(): Product[] {
       images: ["/products/real/bottle-40oz-1.jpg", "/products/real/bottle-40oz-2.jpg", "/products/real/bottle-40oz-3.jpg", "/products/real/bottle-40oz-4.jpg"],
       originPriceCNY: 86.9,
       weightKg: 0.7,
-      variants: colours.map((c, i) => ({ id: `c${i}`, name: { en: c }, originPriceCNY: 86.9 })),
+      variants: colours.map((c, i) => ({ id: `c${i}`, name: { en: c }, originPriceCNY: 86.9, image: c === "Cream White" ? "/products/real/bottle-40oz-2.jpg" : c === "Berry Purple" ? "/products/real/bottle-40oz-3.jpg" : undefined })),
       source: { platform: "pinduoduo", url: "https://mobile.yangkeduo.com/", lastSyncedAt: at },
       stock: "in_stock",
       featured: true,

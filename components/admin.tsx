@@ -32,17 +32,17 @@ export function LoginForm() {
   );
 }
 
-/** Shrink a phone photo to max 1000px JPEG so uploads stay small. */
+/** Keep phone photos sharp (max 1600px, high-quality JPEG) while staying under Vercel's upload limit. */
 function shrink(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      const k = Math.min(1, 1000 / Math.max(img.width, img.height));
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * k);
       c.height = Math.round(img.height * k);
       c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", 0.82));
+      resolve(c.toDataURL("image/jpeg", 0.86));
       URL.revokeObjectURL(img.src);
     };
     img.onerror = reject;
@@ -52,7 +52,7 @@ function shrink(file: File): Promise<string> {
 
 export function ImportForm({ providerReady, aiReady }: { providerReady: boolean; aiReady: boolean }) {
   const [uploads, setUploads] = useState<string[]>([]);
-  const [f, setF] = useState({ url: "", zhTitle: "", zhDescription: "", priceCNY: "", weightKg: "0.5", images: "", category: "", featured: false, autopost: true });
+  const [f, setF] = useState({ url: "", zhTitle: "", zhDescription: "", priceCNY: "", weightKg: "0.5", images: "", colours: "", sizes: "", category: "", featured: false, autopost: true });
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ product?: { slug: string; title: { en: string } }; social?: { captions: Record<string, string>; results: { channel: string; status: string; error?: string }[] }; error?: string } | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -88,17 +88,27 @@ export function ImportForm({ providerReady, aiReady }: { providerReady: boolean;
         </div>
         <div>
           <label className="text-sm font-semibold">Photos</label>
-          <p className="text-xs text-ink-500">Upload photos saved from the Taobao / Pinduoduo app (long-press → Save image) or your own photos. Up to 6.</p>
+          <p className="text-xs text-ink-500">Upload photos saved from the Taobao / Pinduoduo app (long-press → Save image) or your own photos. Up to 8, as originals (not screenshots).</p>
           <input
             type="file"
             accept="image/*"
             multiple
             className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ink-900 file:px-4 file:py-2 file:text-white"
             onChange={async (e) => {
-              const files = Array.from(e.target.files ?? []).slice(0, 6 - uploads.length);
-              const shrunk = await Promise.all(files.map(shrink));
-              setUploads([...uploads, ...shrunk].slice(0, 6));
+              const files = Array.from(e.target.files ?? []).slice(0, 8 - uploads.length);
               e.target.value = "";
+              setBusy(true);
+              const urls: string[] = [];
+              for (const file of files) {
+                try {
+                  const { url } = await adminPost("upload", { dataUrl: await shrink(file) });
+                  urls.push(url);
+                } catch (x) {
+                  setRes({ error: `Photo upload failed: ${(x as Error).message}` });
+                }
+              }
+              setUploads((u) => [...u, ...urls].slice(0, 8));
+              setBusy(false);
             }}
           />
           {uploads.length > 0 && (
@@ -107,6 +117,7 @@ export function ImportForm({ providerReady, aiReady }: { providerReady: boolean;
                 <button type="button" key={i} onClick={() => setUploads(uploads.filter((_, j) => j !== i))} className="relative" title="Remove">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={u} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                  <span className="absolute bottom-0 left-0 rounded-tr-md bg-ink-900/80 px-1 text-[10px] text-white">{i + 1}</span>
                   <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-red-500 text-[10px] text-white">✕</span>
                 </button>
               ))}
@@ -114,6 +125,11 @@ export function ImportForm({ providerReady, aiReady }: { providerReady: boolean;
           )}
         </div>
         <textarea className="input" placeholder="…or image links, one per line (right-click a photo on Taobao → Copy image address)" value={f.images} onChange={set("images")} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input className="input" placeholder="Colours, e.g. Pink, White, Blue" value={f.colours} onChange={set("colours")} />
+          <input className="input" placeholder="Sizes, e.g. S, M, L, XL or 38, 39, 40" value={f.sizes} onChange={set("sizes")} />
+        </div>
+        <p className="text-xs text-ink-500">Upload the photos in the same order as the colours: photo 1 = colour 1, photo 2 = colour 2… Customers then see each colour&apos;s photo when they pick it.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.featured} onChange={(e) => setF({ ...f, featured: e.target.checked })} /> Feature on home page</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.autopost} onChange={(e) => setF({ ...f, autopost: e.target.checked })} /> Post automatically to Facebook, Instagram, WhatsApp, TikTok & Telegram</label>
         <button disabled={busy} className="btn-primary w-full">{busy ? "Importing & translating…" : "Import product"}</button>

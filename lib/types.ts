@@ -12,6 +12,7 @@ export interface Variant {
   id: string;
   name: LocalizedText;
   originPriceCNY?: number; // overrides product price if set
+  image?: string; // photo of this colour/option, shown when the customer picks it
 }
 
 export interface Product {
@@ -25,6 +26,7 @@ export interface Product {
   originPriceCNY: number; // price on Taobao / Pinduoduo, before markup
   weightKg: number; // used for shipping estimate
   variants: Variant[];
+  sizes?: string[]; // e.g. ["S","M","L"] or ["36","37",...] – customer must pick one
   source: { platform: Platform; url?: string; itemId?: string; lastSyncedAt?: string };
   stock: "in_stock" | "preorder" | "out_of_stock";
   featured?: boolean;
@@ -37,6 +39,7 @@ export interface Product {
 export interface CartLine {
   productId: string;
   variantId?: string;
+  size?: string;
   qty: number;
 }
 
@@ -46,6 +49,7 @@ export type OrderStatus = "pending_payment" | "booked" | "paid" | "ordered_from_
 export interface OrderLine {
   productId: string;
   variantId?: string;
+  size?: string;
   title: string;
   image: string;
   qty: number;

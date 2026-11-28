@@ -73,7 +73,7 @@ function Checkout() {
         <h2 className="font-bold">Summary</h2>
         <div className="mt-3 space-y-2 text-sm">
           {q?.lines.map((l) => (
-            <div key={l.productId + l.variantId} className="flex justify-between gap-2"><span className="line-clamp-1 text-ink-500">{l.qty}× {l.title}</span><span>{money(l.unitPriceUGX * l.qty)}</span></div>
+            <div key={l.productId + l.variantId + l.size} className="flex justify-between gap-2"><span className="line-clamp-1 text-ink-500">{l.qty}× {l.title}</span><span>{money(l.unitPriceUGX * l.qty)}</span></div>
           ))}
           <div className="flex justify-between border-t border-ink-100 pt-2"><span className="text-ink-500">Shipping & clearance</span><span>{q ? money(q.shippingUGX) : "…"}</span></div>
           <div className="flex justify-between font-bold"><span>Total</span><span>{q ? money(q.totalUGX) : "…"}</span></div>
