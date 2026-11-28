@@ -53,7 +53,8 @@ async function saveLocal() {
 export async function list<N extends Name>(name: N): Promise<Collections[N][]> {
   if (useSupabase) {
     const rows = await supa<{ data: Collections[N] }[]>("GET", `${name}?select=data&order=created_at.desc`);
-    if (name === "products" && rows.length === 0) {
+    // Fresh install: show sample products until the first real import (a social post exists after any import)
+    if (name === "products" && rows.length === 0 && (await supa<unknown[]>("GET", "social_posts?select=id&limit=1")).length === 0) {
       for (const p of seedProducts()) await upsert("products", p);
       return list(name);
     }

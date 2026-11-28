@@ -1,5 +1,6 @@
 import { translateListing } from "./translate";
 import { slugify, uid } from "./db";
+import { processImages } from "./images";
 import type { Platform, Product } from "./types";
 
 /**
@@ -9,6 +10,11 @@ import type { Platform, Product } from "./types";
  */
 const BASE = process.env.IMPORT_API_BASE;
 const KEY = process.env.IMPORT_API_KEY;
+
+/** The Taobao / Pinduoduo apps share text like "【淘宝】… https://m.tb.cn/h.abc … 「Title」". Pull the link out of it. */
+export function extractUrl(text: string) {
+  return text.match(/https?:\/\/[^\s，。」』]+/)?.[0] ?? text.trim();
+}
 
 export function detectPlatform(url: string): Platform {
   if (/pinduoduo|yangkeduo|pdd/i.test(url)) return "pinduoduo";
@@ -69,11 +75,13 @@ export interface ImportInput {
   zhDescription?: string;
   priceCNY?: number;
   images?: string[];
+  uploads?: string[]; // photos uploaded from the phone (data URLs)
   weightKg?: number;
   category?: string;
 }
 
 export async function importProduct(input: ImportInput): Promise<Product> {
+  if (input.url) input = { ...input, url: extractUrl(input.url) };
   const platform = input.url ? detectPlatform(input.url) : "manual";
   let raw: RawItem | null = null;
   if (input.url && platform !== "manual") raw = await fetchFromProvider(platform, input.url);
@@ -85,6 +93,7 @@ export async function importProduct(input: ImportInput): Promise<Product> {
     }
     raw = { title: input.zhTitle, description: input.zhDescription ?? "", priceCNY: input.priceCNY, images: input.images ?? [], weightKg: input.weightKg };
   }
+  const images = await processImages([...(input.images ?? []), ...raw.images.filter((u) => !(input.images ?? []).includes(u))], input.uploads ?? []);
   const tr = await translateListing(raw.title, raw.description);
   const now = new Date().toISOString();
   const id = uid("p_");
@@ -94,7 +103,7 @@ export async function importProduct(input: ImportInput): Promise<Product> {
     title: tr.title,
     description: tr.description,
     category: input.category || tr.category || "home",
-    images: raw.images.length ? raw.images.slice(0, 8) : ["/products/backpack.svg"],
+    images: images.length ? images : ["/products/backpack.svg"],
     originPriceCNY: raw.priceCNY,
     weightKg: input.weightKg ?? raw.weightKg ?? 0.5,
     variants: (raw.skus ?? []).map((s, i) => ({ id: `v${i}`, name: { en: s.name, zh: s.name }, originPriceCNY: s.priceCNY })),

@@ -45,7 +45,7 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-ink-800 py-5 text-center text-xs">© {new Date().getFullYear()} Airduuka · Kampala, Uganda · MTN MoMo · Airtel Money · Visa · Mastercard</div>
+      <div className="border-t border-ink-800 py-5 text-center text-xs">© {new Date().getFullYear()} Airduuka · Kampala, Uganda · MTN MoMo · Airtel Money · Visa · Mastercard · Sample photos: Pexels</div>
     </footer>
   );
 }

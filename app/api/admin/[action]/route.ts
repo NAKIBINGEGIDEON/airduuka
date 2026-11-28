@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         (await cookies()).delete(ADMIN_COOKIE);
         return Response.json({ ok: true });
       case "import": {
-        const p = await importProduct({ ...b, priceCNY: b.priceCNY ? Number(b.priceCNY) : undefined, weightKg: b.weightKg ? Number(b.weightKg) : undefined, images: String(b.images ?? "").split(/\s+/).filter(Boolean) });
+        const p = await importProduct({ ...b, priceCNY: b.priceCNY ? Number(b.priceCNY) : undefined, weightKg: b.weightKg ? Number(b.weightKg) : undefined, images: String(b.images ?? "").split(/\s+/).filter((x) => /^(https?:)?\/\//.test(x)), uploads: Array.isArray(b.uploads) ? b.uploads : [] });
         await upsert("products", { ...p, featured: Boolean(b.featured) });
         const social = b.autopost === false ? null : await publishProduct(p.id);
         return Response.json({ product: p, social });
@@ -40,6 +40,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         if ("stock" in b) patch.stock = b.stock;
         if ("weightKg" in b) patch.weightKg = Number(b.weightKg);
         return Response.json(await upsert("products", { ...p, ...patch, updatedAt: new Date().toISOString() }));
+      }
+      case "remove-samples": {
+        const samples = (await list("products")).filter((p) => p.id.startsWith("seed_"));
+        for (const p of samples) await remove("products", p.id);
+        return Response.json({ removed: samples.length });
       }
       case "publish":
         return Response.json(await publishProduct(b.id));

@@ -1,5 +1,10 @@
 import type { CommunityPost, Product } from "./types";
 
+// Sample photos: free-to-use stock photos from Pexels (https://www.pexels.com/license/). Replace with real imports.
+const px = (id: number) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800&h=800&fit=crop`;
+const PHOTOS: Record<string, number[]> = {"earbuds": [3825517, 14401717], "smartwatch": [5081922, 15228782], "phonecase": [7742552], "sneakers": [1456705, 8858120], "handbag": [1936848, 5717972], "dress": [6407516, 14452579], "ricecooker": [26510349], "blender": [8091120, 17890637], "ledstrip": [30469967, 10482375], "powerbank": [14706040, 5208777], "solarlamp": [7527917], "toycar": [11292464], "clippers": [12032916, 18377451], "brushes": [1830447, 7675855], "speaker": [6023354, 3779780], "sewing": [2030476, 5894261], "printer": [9755391, 3570238], "backpack": [28503359]};
+
+
 type S = [slug: string, img: string, cat: string, cny: number, kg: number, en: string, sw: string, zh: string, desc: string, featured?: boolean, variants?: [string, number][]];
 
 const rows: S[] = [
@@ -14,7 +19,7 @@ const rows: S[] = [
   ["led-strip-lights", "ledstrip", "electronics", 35, 0.3, "RGB LED Strip Lights 10m + Remote", "Taa za LED zenye Rangi", "RGB灯带 10米 遥控", "Colour-changing lights for living rooms, shops and salons. App + remote control.", false],
   ["power-bank-20000", "powerbank", "phones", 69, 0.45, "20,000mAh Fast-Charge Power Bank", "Power Bank ya 20,000mAh", "20000毫安 快充充电宝", "Charges a phone 4–5 times. 22.5W fast charging, LED display, 3 outputs. Survive load-shedding!", true],
   ["solar-flood-light", "solarlamp", "electronics", 59, 1.1, "Solar Security Flood Light 200W", "Taa ya Sola ya Ulinzi", "太阳能投光灯 200W", "No electricity bill. Motion sensor, remote, waterproof. Ideal for compounds, shops and farms.", false],
-  ["kids-ride-on-car", "toycar", "kids", 149, 2.5, "Kids Remote-Control Stunt Car", "Gari la Kuchezea la Watoto", "儿童遥控特技车", "360° rotating stunt car with lights and rechargeable battery. Ages 5+.", false],
+  ["kids-ride-on-car", "toycar", "kids", 149, 2.5, "Kids Remote-Control Car", "Gari la Kuchezea la Watoto", "儿童遥控特技车", "Fast remote-control car with lights and rechargeable battery. Ages 5+.", false],
   ["hair-clippers-pro", "clippers", "beauty", 49, 0.5, "Professional Cordless Hair Clippers", "Mashine ya Kunyolea Nywele", "专业无线理发器", "Barber-grade cordless clipper with 4 guards, LCD battery display, 3-hour runtime.", false],
   ["makeup-brush-set", "brushes", "beauty", 29, 0.3, "14-Piece Makeup Brush Set + Bag", "Seti ya Brashi za Vipodozi", "化妆刷套装 14支", "Soft synthetic brushes for foundation, powder, eyeshadow and contour.", false],
   ["bluetooth-party-speaker", "speaker", "electronics", 99, 1.4, "Bluetooth Party Speaker with Lights", "Spika ya Bluetooth ya Sherehe", "蓝牙派对音箱 炫彩灯光", "Loud bass, RGB lights, FM radio, USB/SD, mic input for karaoke. 10-hour battery.", true],
@@ -33,7 +38,7 @@ export function seedProducts(): Product[] {
       title: { en, sw, zh },
       description: { en: desc },
       category,
-      images: [`/products/${img}.svg`],
+      images: PHOTOS[img]?.length ? PHOTOS[img].map(px) : [`/products/${img}.svg`],
       originPriceCNY: cny,
       weightKg: kg,
       variants: (variants ?? []).map(([n, c], j) => ({ id: `v${j}`, name: { en: n }, originPriceCNY: c })),

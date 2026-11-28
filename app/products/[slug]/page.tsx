@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCart from "@/components/AddToCart";
+import Gallery from "@/components/Gallery";
 import ProductCard from "@/components/ProductCard";
 import { config } from "@/lib/config";
 import { list } from "@/lib/db";
@@ -37,18 +38,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <nav className="text-xs text-ink-500"><Link href="/products">Products</Link> / <Link href={`/products?cat=${p.category}`} className="capitalize">{p.category}</Link></nav>
       <div className="mt-4 grid gap-10 md:grid-cols-2">
-        <div className="card overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.images[0]} alt={t(p.title, locale)} className="aspect-square w-full object-cover" />
-          {p.images.length > 1 && (
-            <div className="grid grid-cols-5 gap-2 p-3">
-              {p.images.slice(1, 6).map((src) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={src} src={src} alt="" className="aspect-square rounded-lg object-cover" />
-              ))}
-            </div>
-          )}
-        </div>
+        <Gallery images={p.images} alt={t(p.title, locale)} />
         <div>
           <div className="flex gap-2 text-[11px] font-semibold uppercase tracking-wide">
             <span className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700">From {p.source.platform}</span>

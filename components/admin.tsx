@@ -32,7 +32,26 @@ export function LoginForm() {
   );
 }
 
+/** Shrink a phone photo to max 1000px JPEG so uploads stay small. */
+function shrink(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1000 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 export function ImportForm({ providerReady, aiReady }: { providerReady: boolean; aiReady: boolean }) {
+  const [uploads, setUploads] = useState<string[]>([]);
   const [f, setF] = useState({ url: "", zhTitle: "", zhDescription: "", priceCNY: "", weightKg: "0.5", images: "", category: "", featured: false, autopost: true });
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ product?: { slug: string; title: { en: string } }; social?: { captions: Record<string, string>; results: { channel: string; status: string; error?: string }[] }; error?: string } | null>(null);
@@ -46,7 +65,8 @@ export function ImportForm({ providerReady, aiReady }: { providerReady: boolean;
           setBusy(true);
           setRes(null);
           try {
-            setRes(await adminPost("import", f));
+            setRes(await adminPost("import", { ...f, uploads }));
+            setUploads([]);
           } catch (x) {
             setRes({ error: (x as Error).message });
           }
@@ -54,7 +74,7 @@ export function ImportForm({ providerReady, aiReady }: { providerReady: boolean;
         }}
       >
         <label className="text-sm font-semibold">Taobao / Pinduoduo / 1688 link</label>
-        <input className="input" placeholder="https://item.taobao.com/item.htm?id=…" value={f.url} onChange={set("url")} />
+        <input className="input" placeholder="Paste the link, or the whole “Share” text from the app" value={f.url} onChange={set("url")} />
         {!providerReady && <p className="rounded-lg bg-brand-50 p-3 text-xs text-brand-800">No import provider connected yet, so also paste the details below (you can copy them from the Taobao / Pinduoduo app). {aiReady ? "Claude will translate them into English, Luganda and Swahili." : "Add ANTHROPIC_API_KEY or GOOGLE_TRANSLATE_API_KEY to auto-translate."}</p>}
         <input className="input" placeholder="Title (Chinese is fine) 中文标题" value={f.zhTitle} onChange={set("zhTitle")} />
         <textarea className="input min-h-20" placeholder="Description / specs (Chinese is fine)" value={f.zhDescription} onChange={set("zhDescription")} />
@@ -66,7 +86,34 @@ export function ImportForm({ providerReady, aiReady }: { providerReady: boolean;
             {["phones", "fashion", "shoes", "home", "beauty", "electronics", "kids", "business"].map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
-        <textarea className="input" placeholder="Image links (one per line)" value={f.images} onChange={set("images")} />
+        <div>
+          <label className="text-sm font-semibold">Photos</label>
+          <p className="text-xs text-ink-500">Upload photos saved from the Taobao / Pinduoduo app (long-press → Save image) or your own photos. Up to 6.</p>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ink-900 file:px-4 file:py-2 file:text-white"
+            onChange={async (e) => {
+              const files = Array.from(e.target.files ?? []).slice(0, 6 - uploads.length);
+              const shrunk = await Promise.all(files.map(shrink));
+              setUploads([...uploads, ...shrunk].slice(0, 6));
+              e.target.value = "";
+            }}
+          />
+          {uploads.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {uploads.map((u, i) => (
+                <button type="button" key={i} onClick={() => setUploads(uploads.filter((_, j) => j !== i))} className="relative" title="Remove">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                  <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-red-500 text-[10px] text-white">✕</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <textarea className="input" placeholder="…or image links, one per line (right-click a photo on Taobao → Copy image address)" value={f.images} onChange={set("images")} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.featured} onChange={(e) => setF({ ...f, featured: e.target.checked })} /> Feature on home page</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.autopost} onChange={(e) => setF({ ...f, autopost: e.target.checked })} /> Post automatically to Facebook, Instagram, WhatsApp, TikTok & Telegram</label>
         <button disabled={busy} className="btn-primary w-full">{busy ? "Importing & translating…" : "Import product"}</button>
@@ -189,5 +236,23 @@ export function CampaignGenerator({ aiReady }: { aiReady: boolean }) {
         </ul>
       )}
     </div>
+  );
+}
+
+export function RemoveSamples({ count }: { count: number }) {
+  const [msg, setMsg] = useState("");
+  if (!count) return null;
+  return (
+    <button
+      className="btn-ghost text-red-600"
+      onClick={async () => {
+        if (!confirm(`Remove the ${count} sample products?`)) return;
+        const r = await adminPost("remove-samples", {});
+        setMsg(`Removed ${r.removed}`);
+        location.reload();
+      }}
+    >
+      {msg || `Remove ${count} sample products`}
+    </button>
   );
 }

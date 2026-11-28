@@ -31,6 +31,10 @@ Without it, orders are stored in temporary memory on Vercel and **can disappear*
    (Alternative for translation only: `GOOGLE_TRANSLATE_API_KEY`.)
 
 ## 5. Taobao / Pinduoduo import
+**Photos:** in Admin → Import, upload photos straight from your phone (save them from the Taobao / Pinduoduo app with long-press → Save image), or paste image links.
+With Supabase set up, every photo is copied to your own storage (bucket `product-images`, created by `schema.sql`), so it never disappears when the seller changes the listing, and Instagram/TikTok accept it.
+Product photos belong to the sellers who took them. Using them to resell the same item is common practice, but taking your own photos when goods arrive in Kampala is safest and looks more trustworthy.
+
 Taobao and Pinduoduo do not give foreign shops an official API. Two options:
 - **Now (free):** in Admin → Import, paste the link plus the title, price (¥) and image links from the app. Claude translates it.
 - **Later (automatic):** subscribe to a data provider (e.g. TMAPI, Onebound, OTCommerce, or a "Taobao" API on RapidAPI),
@@ -67,4 +71,4 @@ Buy `airduuka.com` or `airduuka.co.ug`, then Vercel → Settings → Domains →
 ## 9. Before launch
 - Update the WhatsApp number, phone and social links in `lib/config.ts` and `app/community/page.tsx`.
 - Ask a native speaker to check the Luganda and Swahili text in `lib/i18n.ts`.
-- Replace the sample products (illustrations) with real imports.
+- Replace the sample products (free Pexels stock photos) with real imports: Admin → Products → “Remove sample products”.
