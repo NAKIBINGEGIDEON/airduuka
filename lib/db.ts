@@ -41,7 +41,13 @@ async function loadLocal(): Promise<Local> {
     mem.subscribers ??= [];
     mem.events ??= [];
     // add any new built-in products (e.g. real products added in code) that the file doesn't have yet
-    for (const p of seedProducts()) if (!p.id.startsWith("seed_") && !mem.products.some((x) => x.id === p.id)) mem.products.push(p);
+    const changes = syncBuiltIns(mem.products);
+    for (const p of changes) {
+      const i = mem.products.findIndex((x) => x.id === p.id);
+      if (i >= 0) mem.products[i] = p;
+      else mem.products.push(p);
+    }
+    if (changes.length) await saveLocal().catch(() => {});
   } catch {
     mem = { products: seedProducts(), orders: [], social_posts: [], community_posts: seedCommunity(), subscribers: [], events: [] };
     await saveLocal();
@@ -64,10 +70,9 @@ export async function list<N extends Name>(name: N): Promise<Collections[N][]> {
     }
     if (name === "products" && !realSynced) {
       realSynced = true;
-      const have = new Set(rows.map((r) => (r.data as Product).id));
-      const missing = seedProducts().filter((p) => !p.id.startsWith("seed_") && !have.has(p.id));
-      for (const p of missing) await upsert("products", p);
-      if (missing.length) return list(name);
+      const changes = syncBuiltIns(rows.map((r) => r.data as Product));
+      for (const p of changes) await upsert("products", p);
+      if (changes.length) return list(name);
     }
     return rows.map((r) => r.data);
   }
@@ -112,3 +117,22 @@ export const dbMode = useSupabase ? "supabase" : "local-file";
 
 export const uid = (prefix = "") => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 60);
+
+/**
+ * Built-in products that the store is missing or that changed in code.
+ * Real products (pdd_…) are always added. Sample products (seed_…) are only added or refreshed
+ * while the store still has samples, so "Remove sample products" in Admin stays removed.
+ */
+function syncBuiltIns(current: Product[]): Product[] {
+  const byId = new Map(current.map((p) => [p.id, p]));
+  const keepSamples = current.some((p) => p.id.startsWith("seed_"));
+  const out: Product[] = [];
+  for (const p of seedProducts()) {
+    const sample = p.id.startsWith("seed_");
+    if (sample && !keepSamples) continue;
+    const have = byId.get(p.id);
+    if (!have) out.push(p);
+    else if (sample && JSON.stringify(have.images) !== JSON.stringify(p.images)) out.push({ ...have, images: p.images, updatedAt: new Date().toISOString() });
+  }
+  return out;
+}
