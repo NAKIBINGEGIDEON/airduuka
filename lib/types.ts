@@ -70,6 +70,7 @@ export interface Order {
   payMode: "full" | "booking";
   amountDueNowUGX: number;
   amountPaidUGX: number;
+  txRef?: string; // reference of the current payment attempt (deposit uses ref, balance uses ref-BAL)
   paymentMethod: PaymentMethod;
   displayCurrency: string;
   status: OrderStatus;

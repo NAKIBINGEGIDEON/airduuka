@@ -21,7 +21,9 @@ Without it, orders are stored in temporary memory on Vercel and **can disappear*
 1. Sign up at https://flutterwave.com/ug and complete business verification (needs business registration documents from URSB and a Ugandan bank account or mobile money number for payouts).
 2. **Settings → API Keys**: copy `FLW_SECRET_KEY` and `FLW_PUBLIC_KEY`.
 3. **Settings → Webhooks**: URL `https://YOUR-SITE/api/payments/webhook`, choose a secret hash and put the same text in `FLW_WEBHOOK_HASH`.
-4. Test with Flutterwave **test keys** first, then switch to live keys.
+4. Test with Flutterwave **test keys** first (available right after sign-up, before verification), then switch to live keys.
+   In test mode, use Flutterwave's published test card / test mobile-money numbers from their docs ("Testing helpers").
+5. Automated check of the whole payment flow (no keys needed, uses a stand-in Flutterwave): `npm run build && npm run test:payments`.
 
 ## 4. AI marketer + translation — Claude
 1. Create a key at https://console.anthropic.com → `ANTHROPIC_API_KEY`.

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PayBalance from "@/components/PayBalance";
 import { get } from "@/lib/db";
 import { formatMoney } from "@/lib/fx";
 import { STATUS_LABEL } from "@/lib/orders";
@@ -23,6 +24,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <h1 className="h2 mt-3">{o.status === "pending_payment" ? "Waiting for your payment" : `Thank you, ${o.customer.name.split(" ")[0]}!`}</h1>
         <p className="mt-2 text-ink-500">Order <b className="text-ink-900">{o.ref}</b> · {STATUS_LABEL[o.status]}</p>
         {o.status === "pending_payment" && o.payment?.link && <a href={o.payment.link} className="btn-primary mt-5">Complete payment</a>}
+        {o.status !== "pending_payment" && o.status !== "cancelled" && balance > 0 && <PayBalance orderId={o.id} label={`Pay balance ${m(balance)} with Mobile Money or card`} />}
       </div>
       <div className="card mt-6 p-6">
         <h2 className="font-bold">Tracking</h2>

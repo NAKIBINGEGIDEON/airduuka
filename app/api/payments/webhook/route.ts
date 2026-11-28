@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   if (body.event === "charge.completed" && body.data?.status === "successful") {
     const order = await findOrderByRef(body.data.tx_ref);
     if (order) {
-      const v = await verifyTransaction(String(body.data.id), { ref: order.ref, amount: order.amountDueNowUGX });
+      const v = await verifyTransaction(String(body.data.id), { ref: order.txRef ?? order.ref, amount: order.amountDueNowUGX });
       if (v.ok) await recordPayment(order.id, v.amount, "flutterwave", String(body.data.id), v.raw);
     }
   }

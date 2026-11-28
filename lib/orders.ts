@@ -75,7 +75,7 @@ export async function recordPayment(orderId: string, amount: number, provider: "
 }
 
 export async function findOrderByRef(ref: string) {
-  return (await list("orders")).find((o) => o.ref === ref);
+  return (await list("orders")).find((o) => o.ref === ref || o.txRef === ref);
 }
 
 export const STATUS_LABEL: Record<Order["status"], string> = {
@@ -88,3 +88,12 @@ export const STATUS_LABEL: Record<Order["status"], string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
+
+/** After a booking, let the customer pay the remaining balance online. */
+export async function prepareBalancePayment(orderId: string) {
+  const o = await get("orders", orderId);
+  if (!o) throw new Error("Order not found");
+  const balance = o.totalUGX - o.amountPaidUGX;
+  if (balance <= 0 || o.status === "cancelled") throw new Error("Nothing left to pay");
+  return upsert("orders", { ...o, amountDueNowUGX: balance, txRef: `${o.ref}-BAL`, updatedAt: new Date().toISOString() });
+}

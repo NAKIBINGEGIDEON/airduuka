@@ -7,16 +7,17 @@ import type { Order } from "./types";
  * Docs: https://developer.flutterwave.com/docs/collecting-payments/standard
  */
 const SECRET = process.env.FLW_SECRET_KEY;
+const API = (process.env.FLW_API_BASE || "https://api.flutterwave.com").replace(/\/$/, ""); // override only for automated tests
 export const paymentsLive = Boolean(SECRET);
 
 export async function createPaymentLink(order: Order): Promise<string> {
   if (!SECRET) return `/pay/demo?order=${order.id}`; // Demo mode: simulated payment page
 
-  const res = await fetch("https://api.flutterwave.com/v3/payments", {
+  const res = await fetch(`${API}/v3/payments`, {
     method: "POST",
     headers: { Authorization: `Bearer ${SECRET}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      tx_ref: order.ref,
+      tx_ref: order.txRef ?? order.ref,
       amount: order.amountDueNowUGX,
       currency: "UGX",
       redirect_url: `${config.siteUrl}/api/payments/callback?order=${order.id}`,
@@ -34,7 +35,7 @@ export async function createPaymentLink(order: Order): Promise<string> {
 /** Always verify server-side before marking an order paid. */
 export async function verifyTransaction(transactionId: string, expected: { ref: string; amount: number }) {
   if (!SECRET) return { ok: true, amount: expected.amount, raw: { demo: true } };
-  const res = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`, {
+  const res = await fetch(`${API}/v3/transactions/${encodeURIComponent(transactionId)}/verify`, {
     headers: { Authorization: `Bearer ${SECRET}` },
     cache: "no-store",
   });
