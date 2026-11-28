@@ -28,7 +28,44 @@ const rows: S[] = [
   ["school-backpack", "backpack", "kids", 59, 0.8, "Waterproof School Backpack with USB Port", "Begi la Shule Lisilopitisha Maji", "防水书包 USB充电口", "Large waterproof backpack with laptop sleeve and USB charging port. Back-to-school favourite.", true],
 ];
 
+/** Real products sent by the owner (from Pinduoduo screenshots). Not removed by "Remove sample products". */
+function realProducts(): Product[] {
+  const at = "2026-11-28T10:50:00.000Z";
+  const colours = ["Sakura Pink", "Blush Pink", "Lemon Yellow", "Cream White", "Lavender Blue", "Sage Green", "Berry Purple", "Hot Pink"];
+  return [
+    {
+      id: "pdd_bottle40oz",
+      slug: "insulated-straw-bottle-40oz-1200ml",
+      title: {
+        en: "40oz Insulated Straw Bottle – 1.2L Stainless Steel, Hot & Cold",
+        sw: "Chupa ya Maji ya 1.2L yenye Mrija – Inahifadhi Joto na Baridi",
+        lg: "Eccupa y'amazzi 1.2L ey'ekyuma – Ekuuma ebinyogovu n'ebibuguma",
+        zh: "水果杯 1200ml 大容量水壶 40oz 吸管杯 304不锈钢双层保温杯",
+      },
+      description: {
+        en: "Big 1.2-litre (40oz) bottle made of food-grade 304 stainless steel with double-wall vacuum insulation: keeps drinks cold or hot for about 6 hours. Flip-up lid with built-in straw and carry loop, leak-proof and easy to clean. Perfect for school, office, gym and long boda rides. Pastel colours – pick yours.",
+        sw: "Chupa kubwa ya lita 1.2 ya chuma cha pua 304, kuta mbili zenye utupu: huhifadhi kinywaji baridi au moto kwa takriban saa 6. Kifuniko chenye mrija, hakivuji. Inafaa shuleni, ofisini na gym.",
+      },
+      category: "home",
+      images: ["/products/real/bottle-40oz-1.jpg", "/products/real/bottle-40oz-2.jpg", "/products/real/bottle-40oz-3.jpg", "/products/real/bottle-40oz-4.jpg"],
+      originPriceCNY: 86.9,
+      weightKg: 0.7,
+      variants: colours.map((c, i) => ({ id: `c${i}`, name: { en: c }, originPriceCNY: 86.9 })),
+      source: { platform: "pinduoduo", url: "https://mobile.yangkeduo.com/", lastSyncedAt: at },
+      stock: "in_stock",
+      featured: true,
+      createdAt: at,
+      updatedAt: at,
+      socialPostedAt: undefined,
+    },
+  ];
+}
+
 export function seedProducts(): Product[] {
+  return [...realProducts(), ...sampleProducts()];
+}
+
+function sampleProducts(): Product[] {
   const base = Date.parse("2026-11-20T08:00:00Z");
   return rows.map(([slug, img, category, cny, kg, en, sw, zh, desc, featured, variants], i) => {
     const at = new Date(base + i * 3600_000).toISOString();

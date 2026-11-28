@@ -32,12 +32,15 @@ async function supa<T>(method: string, pathAndQuery: string, body?: unknown): Pr
 const FILE = process.env.VERCEL ? "/tmp/airduuka-db.json" : path.join(process.cwd(), "data", "db.json");
 type Local = { [K in Name]: Collections[K][] };
 let mem: Local | null = null;
+let realSynced = false; // built-in real products are added to Supabase once per server start
 
 async function loadLocal(): Promise<Local> {
   if (mem) return mem;
   try {
     mem = JSON.parse(await fs.readFile(FILE, "utf8")) as Local;
     mem.subscribers ??= [];
+    // add any new built-in products (e.g. real products added in code) that the file doesn't have yet
+    for (const p of seedProducts()) if (!p.id.startsWith("seed_") && !mem.products.some((x) => x.id === p.id)) mem.products.push(p);
   } catch {
     mem = { products: seedProducts(), orders: [], social_posts: [], community_posts: seedCommunity(), subscribers: [] };
     await saveLocal();
@@ -57,6 +60,13 @@ export async function list<N extends Name>(name: N): Promise<Collections[N][]> {
     if (name === "products" && rows.length === 0 && (await supa<unknown[]>("GET", "social_posts?select=id&limit=1")).length === 0) {
       for (const p of seedProducts()) await upsert("products", p);
       return list(name);
+    }
+    if (name === "products" && !realSynced) {
+      realSynced = true;
+      const have = new Set(rows.map((r) => (r.data as Product).id));
+      const missing = seedProducts().filter((p) => !p.id.startsWith("seed_") && !have.has(p.id));
+      for (const p of missing) await upsert("products", p);
+      if (missing.length) return list(name);
     }
     return rows.map((r) => r.data);
   }
