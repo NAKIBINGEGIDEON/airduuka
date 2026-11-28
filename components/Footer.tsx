@@ -1,0 +1,51 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Logo } from "./Header";
+
+export default function Footer() {
+  const [phone, setPhone] = useState("");
+  const [done, setDone] = useState(false);
+  return (
+    <footer className="mt-20 bg-ink-900 text-ink-300">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-4">
+        <div className="md:col-span-2">
+          <Logo light />
+          <p className="mt-4 max-w-md text-sm leading-relaxed">
+            Airduuka buys directly from trusted sellers on Taobao, Pinduoduo and 1688 in China, ships by air to Kampala, and delivers anywhere in Uganda. Prices in Shillings, payment with Mobile Money.
+          </p>
+          <form
+            className="mt-6 flex max-w-md overflow-hidden rounded-full bg-ink-800"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await fetch("/api/subscribe", { method: "POST", body: JSON.stringify({ channel: "whatsapp", contact: phone }) });
+              if (r.ok) setDone(true);
+            }}
+          >
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp number e.g. 0772 123456" className="flex-1 bg-transparent px-5 py-3 text-sm text-white outline-none placeholder:text-ink-500" />
+            <button className="bg-leaf-500 px-5 text-sm font-semibold text-white hover:bg-leaf-600">{done ? "Subscribed ✓" : "Get new arrivals"}</button>
+          </form>
+        </div>
+        <div>
+          <h4 className="font-semibold text-white">Shop</h4>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/products">All products</Link></li>
+            <li><Link href="/products?cat=phones">Phones & gadgets</Link></li>
+            <li><Link href="/products?cat=fashion">Fashion</Link></li>
+            <li><Link href="/community">Community</Link></li>
+          </ul>
+        </div>
+        <div>
+          <h4 className="font-semibold text-white">Help</h4>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/track">Track my order</Link></li>
+            <li><Link href="/#how">How it works</Link></li>
+            <li><a href="https://wa.me/256700000000">WhatsApp support</a></li>
+            <li><Link href="/admin">Seller login</Link></li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-ink-800 py-5 text-center text-xs">© {new Date().getFullYear()} Airduuka · Kampala, Uganda · MTN MoMo · Airtel Money · Visa · Mastercard</div>
+    </footer>
+  );
+}

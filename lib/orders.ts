@@ -1,0 +1,88 @@
+import { config } from "./config";
+import { get, list, upsert, uid } from "./db";
+import { getRates } from "./fx";
+import { shippingUGX, unitPriceUGX } from "./pricing";
+import { t } from "./translate";
+import type { CartLine, Order, OrderLine, PaymentMethod } from "./types";
+
+export async function quote(lines: CartLine[], locale = "en") {
+  const rates = await getRates();
+  const out: OrderLine[] = [];
+  for (const l of lines) {
+    const p = await get("products", l.productId);
+    if (!p || p.stock === "out_of_stock") continue;
+    const qty = Math.max(1, Math.min(50, Math.floor(l.qty)));
+    const v = l.variantId ? p.variants.find((x) => x.id === l.variantId) : undefined;
+    out.push({
+      productId: p.id,
+      variantId: v?.id,
+      title: t(p.title, locale) + (v ? ` – ${t(v.name, locale)}` : ""),
+      image: p.images[0],
+      qty,
+      unitPriceUGX: unitPriceUGX(p, rates, v?.id),
+      shippingUGX: shippingUGX(p, rates, qty, v?.id),
+    });
+  }
+  const subtotalUGX = out.reduce((s, l) => s + l.unitPriceUGX * l.qty, 0);
+  const shipping = out.reduce((s, l) => s + l.shippingUGX, 0);
+  return { lines: out, subtotalUGX, shippingUGX: shipping, totalUGX: subtotalUGX + shipping, rates };
+}
+
+export interface CheckoutInput {
+  lines: CartLine[];
+  customer: Order["customer"];
+  payMode: "full" | "booking";
+  paymentMethod: PaymentMethod;
+  displayCurrency: string;
+}
+
+export async function createOrder(input: CheckoutInput): Promise<Order> {
+  const q = await quote(input.lines);
+  if (!q.lines.length) throw new Error("Your cart is empty");
+  const c = input.customer;
+  if (!c.name?.trim() || !/^\+?\d[\d\s]{8,14}$/.test(c.phone ?? "") || !c.district) throw new Error("Please enter your name, a valid phone number and district");
+  const now = new Date().toISOString();
+  const due = input.payMode === "booking" ? Math.ceil((q.totalUGX * config.bookingDepositPercent) / 100 / 500) * 500 : q.totalUGX;
+  const order: Order = {
+    id: uid("o_"),
+    ref: "AD-" + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase(),
+    customer: { name: c.name.trim(), phone: c.phone.trim(), email: c.email?.trim() || undefined, district: c.district, address: c.address?.trim() ?? "" },
+    lines: q.lines,
+    subtotalUGX: q.subtotalUGX,
+    shippingUGX: q.shippingUGX,
+    totalUGX: q.totalUGX,
+    payMode: input.payMode,
+    amountDueNowUGX: due,
+    amountPaidUGX: 0,
+    paymentMethod: input.paymentMethod,
+    displayCurrency: input.displayCurrency,
+    status: "pending_payment",
+    createdAt: now,
+    updatedAt: now,
+  };
+  return upsert("orders", order);
+}
+
+export async function recordPayment(orderId: string, amount: number, provider: "flutterwave" | "demo", txId?: string, raw?: unknown) {
+  const o = await get("orders", orderId);
+  if (!o) throw new Error("Order not found");
+  if (txId && o.payment?.txId === txId) return o; // idempotent
+  const paid = o.amountPaidUGX + amount;
+  const status = paid >= o.totalUGX ? "paid" : "booked";
+  return upsert("orders", { ...o, amountPaidUGX: paid, status: o.status === "pending_payment" || o.status === "booked" ? status : o.status, payment: { provider, txId, raw }, updatedAt: new Date().toISOString() });
+}
+
+export async function findOrderByRef(ref: string) {
+  return (await list("orders")).find((o) => o.ref === ref);
+}
+
+export const STATUS_LABEL: Record<Order["status"], string> = {
+  pending_payment: "Waiting for payment",
+  booked: "Booked (deposit paid)",
+  paid: "Paid",
+  ordered_from_china: "Ordered from China",
+  in_transit: "On the plane ✈️",
+  arrived_kampala: "Arrived in Kampala",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};

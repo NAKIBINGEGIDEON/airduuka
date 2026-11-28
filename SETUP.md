@@ -1,0 +1,70 @@
+# Airduuka setup guide
+
+Do these in order. Each step is independent, so the site keeps working while you set up the rest.
+All keys go in **Vercel → your project → Settings → Environment Variables**, then **Deployments → Redeploy**.
+
+## 1. Put the site online (free) — 5 minutes
+1. Go to https://vercel.com/new and pick the **airduuka** GitHub repository → **Import**.
+2. Before clicking Deploy, open **Environment Variables** and add:
+   - `ADMIN_PASSWORD` = a strong password (the seller dashboard stays locked without it)
+   - `CRON_SECRET` = any long random text
+3. Click **Deploy**. Your shop is live at `https://airduuka.vercel.app` (or similar). The dashboard is at `/admin`.
+
+## 2. Database (needed before real customers) — Supabase, free
+Without it, orders are stored in temporary memory on Vercel and **can disappear**.
+1. Create a project at https://supabase.com (region: Europe or South Africa is closest to Uganda).
+2. **SQL Editor** → paste `supabase/schema.sql` → Run.
+3. **Project Settings → API**: copy the Project URL and the `service_role` key into
+   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Redeploy.
+
+## 3. Payments — Flutterwave (MTN MoMo, Airtel Money, Visa/Mastercard)
+1. Sign up at https://flutterwave.com/ug and complete business verification (needs business registration documents from URSB and a Ugandan bank account or mobile money number for payouts).
+2. **Settings → API Keys**: copy `FLW_SECRET_KEY` and `FLW_PUBLIC_KEY`.
+3. **Settings → Webhooks**: URL `https://YOUR-SITE/api/payments/webhook`, choose a secret hash and put the same text in `FLW_WEBHOOK_HASH`.
+4. Test with Flutterwave **test keys** first, then switch to live keys.
+
+## 4. AI marketer + translation — Claude
+1. Create a key at https://console.anthropic.com → `ANTHROPIC_API_KEY`.
+2. This turns on: Chinese → English/Luganda/Swahili translation on import, AI captions for every social post,
+   the daily "Deal of the day" captions, and **Admin → AI marketing → Generate campaigns**.
+   Each product import costs well under 1 US cent.
+   (Alternative for translation only: `GOOGLE_TRANSLATE_API_KEY`.)
+
+## 5. Taobao / Pinduoduo import
+Taobao and Pinduoduo do not give foreign shops an official API. Two options:
+- **Now (free):** in Admin → Import, paste the link plus the title, price (¥) and image links from the app. Claude translates it.
+- **Later (automatic):** subscribe to a data provider (e.g. TMAPI, Onebound, OTCommerce, or a "Taobao" API on RapidAPI),
+  set `IMPORT_API_BASE` and `IMPORT_API_KEY`, and adjust `mapProviderItem()` in `lib/importers.ts` to the provider's format.
+  The daily job then also re-checks origin prices so your UGX prices follow China prices.
+
+## 6. Social auto-posting
+Create the business pages first (Facebook Page "Airduuka", Instagram Business account linked to it, TikTok Business, WhatsApp Business number).
+- **Facebook + Instagram:** create an app at https://developers.facebook.com, get a long-lived Page access token with
+  `pages_manage_posts`, `instagram_content_publish` → `META_PAGE_ID`, `META_PAGE_ACCESS_TOKEN`, `META_IG_USER_ID`.
+- **WhatsApp:** WhatsApp Cloud API (same Meta app) → `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`.
+  Create an approved message template named `new_product` with an image header and two body variables (text, link).
+  Messages go to people who subscribed on the website footer.
+- **TikTok:** apply for the Content Posting API at https://developers.tiktok.com → `TIKTOK_ACCESS_TOKEN` (needs TikTok's app review).
+- **Telegram (easiest):** create a bot with @BotFather, add it as admin to your channel → `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID`.
+
+Channels without keys are skipped and shown as "simulated" in Admin → AI marketing, so you can see the captions anyway.
+Instagram and TikTok need real photos (JPG/PNG), so use real product images when importing.
+
+## 7. Prices and fees (optional, defaults shown)
+| Variable | Default | Meaning |
+|---|---|---|
+| `MARKUP_PERCENT` | 50 | Added to the China price (shipping excluded) |
+| `SHIPPING_UGX_PER_KG` | 45000 | Air freight China → Kampala |
+| `SHIPPING_MIN_UGX` | 15000 | Minimum freight per item |
+| `CLEARANCE_PERCENT` | 50 | Uganda duty + VAT + fees, as % of (item cost + freight) |
+| `BOOKING_DEPOSIT_PERCENT` | 30 | Deposit when a customer books |
+
+Single products can also get a fixed price in Admin → Products.
+
+## 8. Your own domain (later)
+Buy `airduuka.com` or `airduuka.co.ug`, then Vercel → Settings → Domains → Add. Set `NEXT_PUBLIC_SITE_URL` to it.
+
+## 9. Before launch
+- Update the WhatsApp number, phone and social links in `lib/config.ts` and `app/community/page.tsx`.
+- Ask a native speaker to check the Luganda and Swahili text in `lib/i18n.ts`.
+- Replace the sample products (illustrations) with real imports.

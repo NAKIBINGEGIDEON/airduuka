@@ -1,0 +1,103 @@
+export type Locale = "en" | "lg" | "sw";
+export type Platform = "taobao" | "pinduoduo" | "1688" | "manual";
+
+export interface LocalizedText {
+  en: string;
+  lg?: string;
+  sw?: string;
+  zh?: string; // original Chinese text from the source
+}
+
+export interface Variant {
+  id: string;
+  name: LocalizedText;
+  originPriceCNY?: number; // overrides product price if set
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  category: string;
+  brand?: string;
+  images: string[];
+  originPriceCNY: number; // price on Taobao / Pinduoduo, before markup
+  weightKg: number; // used for shipping estimate
+  variants: Variant[];
+  source: { platform: Platform; url?: string; itemId?: string; lastSyncedAt?: string };
+  stock: "in_stock" | "preorder" | "out_of_stock";
+  featured?: boolean;
+  priceOverrideUGX?: number; // admin can fix a price manually
+  createdAt: string;
+  updatedAt: string;
+  socialPostedAt?: string;
+}
+
+export interface CartLine {
+  productId: string;
+  variantId?: string;
+  qty: number;
+}
+
+export type PaymentMethod = "mtn" | "airtel" | "card";
+export type OrderStatus = "pending_payment" | "booked" | "paid" | "ordered_from_china" | "in_transit" | "arrived_kampala" | "delivered" | "cancelled";
+
+export interface OrderLine {
+  productId: string;
+  variantId?: string;
+  title: string;
+  image: string;
+  qty: number;
+  unitPriceUGX: number;
+  shippingUGX: number;
+}
+
+export interface Order {
+  id: string;
+  ref: string;
+  customer: { name: string; phone: string; email?: string; district: string; address: string };
+  lines: OrderLine[];
+  subtotalUGX: number;
+  shippingUGX: number;
+  totalUGX: number;
+  payMode: "full" | "booking";
+  amountDueNowUGX: number;
+  amountPaidUGX: number;
+  paymentMethod: PaymentMethod;
+  displayCurrency: string;
+  status: OrderStatus;
+  payment?: { provider: "flutterwave" | "demo"; txId?: string; link?: string; raw?: unknown };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SocialPost {
+  id: string;
+  productId: string;
+  channel: "facebook" | "instagram" | "whatsapp" | "tiktok" | "telegram";
+  status: "posted" | "simulated" | "failed" | "skipped";
+  message: string;
+  externalId?: string;
+  error?: string;
+  createdAt: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  author: string;
+  district?: string;
+  text: string;
+  productId?: string;
+  rating?: number;
+  likes: number;
+  kind: "review" | "question" | "new_arrival";
+  createdAt: string;
+}
+
+export interface Subscriber {
+  id: string;
+  channel: "whatsapp" | "email";
+  contact: string; // phone in international format (2567...) or email
+  createdAt: string;
+}

@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { get } from "@/lib/db";
+import { formatMoney } from "@/lib/fx";
+import { STATUS_LABEL } from "@/lib/orders";
+import { getPrefs } from "@/lib/prefs";
+import type { OrderStatus } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+const STEPS: OrderStatus[] = ["booked", "paid", "ordered_from_china", "in_transit", "arrived_kampala", "delivered"];
+
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const o = await get("orders", (await params).id);
+  if (!o) notFound();
+  const { rates, currency } = await getPrefs();
+  const m = (u: number) => formatMoney(u, currency, rates);
+  const idx = STEPS.indexOf(o.status);
+  const balance = o.totalUGX - o.amountPaidUGX;
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className="card p-8 text-center">
+        <div className="text-5xl">{o.status === "pending_payment" ? "⏳" : "🎉"}</div>
+        <h1 className="h2 mt-3">{o.status === "pending_payment" ? "Waiting for your payment" : `Thank you, ${o.customer.name.split(" ")[0]}!`}</h1>
+        <p className="mt-2 text-ink-500">Order <b className="text-ink-900">{o.ref}</b> · {STATUS_LABEL[o.status]}</p>
+        {o.status === "pending_payment" && o.payment?.link && <a href={o.payment.link} className="btn-primary mt-5">Complete payment</a>}
+      </div>
+      <div className="card mt-6 p-6">
+        <h2 className="font-bold">Tracking</h2>
+        <ol className="mt-4 grid grid-cols-3 gap-3 text-center text-xs sm:grid-cols-6">
+          {STEPS.map((s, i) => (
+            <li key={s} className={`rounded-xl p-3 ${i <= idx ? "bg-leaf-500 text-white" : "bg-ink-100 text-ink-500"}`}>{STATUS_LABEL[s]}</li>
+          ))}
+        </ol>
+      </div>
+      <div className="card mt-6 divide-y divide-ink-100 text-sm">
+        {o.lines.map((l) => (
+          <div key={l.productId + l.variantId} className="flex items-center gap-3 p-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={l.image} alt="" className="h-12 w-12 rounded-lg object-cover" />
+            <span className="flex-1">{l.qty}× {l.title}</span>
+            <b>{m(l.unitPriceUGX * l.qty)}</b>
+          </div>
+        ))}
+        <div className="flex justify-between p-4"><span>Shipping & clearance</span><b>{m(o.shippingUGX)}</b></div>
+        <div className="flex justify-between p-4 text-base"><span>Total</span><b>{m(o.totalUGX)}</b></div>
+        <div className="flex justify-between p-4 text-leaf-600"><span>Paid</span><b>{m(o.amountPaidUGX)}</b></div>
+        {balance > 0 && o.amountPaidUGX > 0 && <div className="flex justify-between p-4 text-brand-700"><span>Balance due on arrival</span><b>{m(balance)}</b></div>}
+      </div>
+      <p className="mt-6 text-center text-sm text-ink-500">Save your order number <b>{o.ref}</b>. We&apos;ll update you on WhatsApp at {o.customer.phone}. <Link href="/products" className="text-brand-600">Continue shopping →</Link></p>
+    </div>
+  );
+}

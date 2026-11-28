@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import "./globals.css";
+import Footer from "@/components/Footer";
+import Header from "@/components/Header";
+import { ShopProvider } from "@/components/ShopProvider";
+import { config } from "@/lib/config";
+import { getPrefs } from "@/lib/prefs";
+
+const font = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(config.siteUrl),
+  title: { default: `${config.siteName} – Shop China, pay with Mobile Money in Uganda`, template: `%s · ${config.siteName}` },
+  description: "Phones, fashion, home and business goods from Taobao & Pinduoduo, delivered to Uganda in 10–18 days. Prices in UGX. Pay with MTN MoMo, Airtel Money or card.",
+  openGraph: { siteName: config.siteName, type: "website", locale: "en_UG" },
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { currency, locale, rates, d } = await getPrefs();
+  return (
+    <html lang={locale} className={font.variable}>
+      <body className="font-sans">
+        <ShopProvider currency={currency} locale={locale} fromUgx={rates.fromUgx}>
+          <Header d={d} />
+          <main className="min-h-[60vh]">{children}</main>
+          <Footer />
+          <a href={`https://wa.me/${config.whatsapp}`} className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-leaf-500 text-2xl text-white shadow-card hover:bg-leaf-600" aria-label="Chat on WhatsApp">💬</a>
+        </ShopProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,48 @@
+const num = (v: string | undefined, d: number) => (v && !isNaN(Number(v)) ? Number(v) : d);
+
+export const config = {
+  siteName: process.env.NEXT_PUBLIC_SITE_NAME || "Airduuka",
+  siteUrl:
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
+  markupPercent: num(process.env.MARKUP_PERCENT, 50),
+  shippingPerKgUGX: num(process.env.SHIPPING_UGX_PER_KG, 45000),
+  shippingMinUGX: num(process.env.SHIPPING_MIN_UGX, 15000),
+  // Uganda import duty + VAT + withholding + URA/agent fees, as % of (item cost + freight). Research put this at ~45-55%.
+  clearancePercent: num(process.env.CLEARANCE_PERCENT, 50),
+  bookingDepositPercent: num(process.env.BOOKING_DEPOSIT_PERCENT, 30),
+  deliveryDays: "10–18 days",
+  supportPhone: "+256 700 000 000",
+  whatsapp: "256700000000",
+};
+
+export const CURRENCIES = [
+  { code: "UGX", label: "Uganda Shilling", flag: "🇺🇬", decimals: 0 },
+  { code: "KES", label: "Kenya Shilling", flag: "🇰🇪", decimals: 0 },
+  { code: "TZS", label: "Tanzania Shilling", flag: "🇹🇿", decimals: 0 },
+  { code: "RWF", label: "Rwanda Franc", flag: "🇷🇼", decimals: 0 },
+  { code: "SSP", label: "South Sudan Pound", flag: "🇸🇸", decimals: 0 },
+  { code: "CDF", label: "Congo Franc", flag: "🇨🇩", decimals: 0 },
+  { code: "USD", label: "US Dollar", flag: "🇺🇸", decimals: 2 },
+  { code: "EUR", label: "Euro", flag: "🇪🇺", decimals: 2 },
+  { code: "GBP", label: "British Pound", flag: "🇬🇧", decimals: 2 },
+] as const;
+export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
+
+export const COUNTRY_TO_CURRENCY: Record<string, CurrencyCode> = {
+  UG: "UGX", KE: "KES", TZ: "TZS", RW: "RWF", SS: "SSP", CD: "CDF", US: "USD", GB: "GBP",
+  DE: "EUR", FR: "EUR", IT: "EUR", NL: "EUR", ES: "EUR", BE: "EUR", IE: "EUR",
+};
+
+export const CATEGORIES = [
+  { id: "phones", en: "Phones & Gadgets", lg: "Essimu n'ebyuma", sw: "Simu na Vifaa", icon: "📱" },
+  { id: "fashion", en: "Fashion", lg: "Engoye", sw: "Mitindo", icon: "👗" },
+  { id: "shoes", en: "Shoes & Bags", lg: "Engatto n'ensawo", sw: "Viatu na Mikoba", icon: "👟" },
+  { id: "home", en: "Home & Kitchen", lg: "Awaka n'efumbiro", sw: "Nyumbani na Jikoni", icon: "🍳" },
+  { id: "beauty", en: "Beauty", lg: "Obulungi", sw: "Urembo", icon: "💄" },
+  { id: "electronics", en: "Electronics", lg: "Ebyuma by'amasannyalaze", sw: "Elektroniki", icon: "🔌" },
+  { id: "kids", en: "Kids & Baby", lg: "Abaana", sw: "Watoto", icon: "🧸" },
+  { id: "business", en: "Business Supplies", lg: "Eby'obusuubuzi", sw: "Vifaa vya Biashara", icon: "📦" },
+];
+
+export const DISTRICTS = ["Kampala", "Wakiso", "Mukono", "Entebbe", "Jinja", "Mbarara", "Gulu", "Mbale", "Masaka", "Fort Portal", "Lira", "Arua", "Hoima", "Kabale", "Soroti", "Other"];
