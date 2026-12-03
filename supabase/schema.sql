@@ -17,3 +17,11 @@ insert into storage.buckets (id, name, public) values ('product-images', 'produc
 -- Visitor activity (views, searches, add-to-cart, traffic source) for recommendations and the dashboard
 create table if not exists events (id text primary key, data jsonb not null, created_at timestamptz default now());
 alter table events enable row level security;
+
+-- Business management: cargo batches, expenses, and the log of emails sent to customers
+create table if not exists shipments     (id text primary key, data jsonb not null, created_at timestamptz default now());
+create table if not exists expenses      (id text primary key, data jsonb not null, created_at timestamptz default now());
+create table if not exists notifications (id text primary key, data jsonb not null, created_at timestamptz default now());
+alter table shipments enable row level security;
+alter table expenses enable row level security;
+alter table notifications enable row level security;

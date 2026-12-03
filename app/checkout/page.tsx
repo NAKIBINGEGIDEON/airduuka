@@ -62,7 +62,7 @@ function Checkout() {
           <h2 className="font-bold sm:col-span-2">2. Delivery details</h2>
           <input className="input" placeholder="Full name" required {...f("name")} />
           <input className="input" placeholder={method === "card" ? "Phone number" : "Mobile Money number e.g. 0772 123456"} required {...f("phone")} />
-          <input className="input" placeholder="Email (optional)" type="email" {...f("email")} />
+          <input className="input" placeholder="Email (to get tracking updates)" type="email" {...f("email")} />
           <select className="input" {...f("district")}>
             {DISTRICTS.map((d) => <option key={d}>{d}</option>)}
           </select>
