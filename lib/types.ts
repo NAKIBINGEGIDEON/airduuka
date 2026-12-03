@@ -36,6 +36,8 @@ export interface Product {
   socialPostedAt?: string;
   views?: number; // product page views (for "Trending now")
   carts?: number; // times added to cart
+  stockQty?: number; // units already in the Kampala store (ready to deliver). Sold units are subtracted automatically.
+  lowStockAt?: number; // warn on the dashboard when stockQty falls to this number (default 2)
 }
 
 export interface CartLine {
@@ -46,7 +48,35 @@ export interface CartLine {
 }
 
 export type PaymentMethod = "mtn" | "airtel" | "card";
-export type OrderStatus = "pending_payment" | "booked" | "paid" | "ordered_from_china" | "in_transit" | "arrived_kampala" | "delivered" | "cancelled";
+export type OrderStatus =
+  | "pending_payment"
+  | "booked"
+  | "paid"
+  | "ordered_from_china"
+  | "at_china_warehouse"
+  | "in_transit"
+  | "customs"
+  | "arrived_kampala"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled";
+
+/** One step in an order's journey, shown to the customer on the tracking page. */
+export interface TrackingEvent {
+  status: OrderStatus;
+  at: string;
+  note?: string; // e.g. "Flight ET 607 to Entebbe" – visible to the customer
+  emailed?: boolean;
+}
+
+export interface PaymentRecord {
+  id: string;
+  amountUGX: number;
+  method: "flutterwave" | "demo" | "cash" | "mtn" | "airtel" | "bank" | "other";
+  at: string;
+  note?: string;
+  txId?: string;
+}
 
 export interface OrderLine {
   productId: string;
@@ -57,6 +87,7 @@ export interface OrderLine {
   qty: number;
   unitPriceUGX: number;
   shippingUGX: number;
+  unitCostUGX?: number; // what one unit cost on Taobao/Pinduoduo (in UGX) when ordered – used for profit reports
 }
 
 export interface Order {
@@ -74,9 +105,55 @@ export interface Order {
   paymentMethod: PaymentMethod;
   displayCurrency: string;
   status: OrderStatus;
-  payment?: { provider: "flutterwave" | "demo"; txId?: string; link?: string; raw?: unknown };
+  payment?: { provider: "flutterwave" | "demo" | "manual"; txId?: string; link?: string; raw?: unknown };
+  payments?: PaymentRecord[]; // every payment received (online and manual)
+  timeline?: TrackingEvent[]; // tracking history, newest last
+  shipmentId?: string; // the cargo batch this order travels in
+  eta?: string; // expected arrival date (YYYY-MM-DD)
+  supplier?: { orderNo?: string; costCNY?: number; chinaTracking?: string; purchasedAt?: string }; // back-office only
+  adminNotes?: string; // back-office only, never shown to the customer
   createdAt: string;
   updatedAt: string;
+}
+
+/** A consolidated cargo batch: many orders packed together and flown/shipped from China to Uganda. */
+export interface Shipment {
+  id: string;
+  code: string; // e.g. "AIR-2026-12-05"
+  mode: "air" | "sea";
+  status: "preparing" | "at_china_warehouse" | "in_transit" | "customs" | "arrived_kampala" | "delivered";
+  carrier?: string; // cargo agent / airline
+  trackingNo?: string; // air waybill (AWB) or bill of lading
+  departedAt?: string;
+  eta?: string; // YYYY-MM-DD
+  weightKg?: number;
+  costUGX?: number; // freight + clearance bill paid to the agent
+  notes?: string;
+  orderIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Expense {
+  id: string;
+  date: string; // YYYY-MM-DD
+  category: "freight" | "customs" | "advertising" | "delivery" | "packaging" | "rent" | "salaries" | "fees" | "other";
+  amountUGX: number;
+  note?: string;
+  shipmentId?: string;
+  createdAt: string;
+}
+
+/** Log of every email/alert the system sent (or would have sent in demo mode). */
+export interface Notification {
+  id: string;
+  orderId?: string;
+  channel: "email";
+  to: string;
+  subject: string;
+  status: "sent" | "simulated" | "failed";
+  error?: string;
+  createdAt: string;
 }
 
 export interface SocialPost {

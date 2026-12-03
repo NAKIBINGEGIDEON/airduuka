@@ -71,6 +71,24 @@ Single products can also get a fixed price in Admin → Products.
 From 20 November to 6 January the site shows a Christmas look on its own: a red banner with the order-by date, snowfall, a Christmas hero, a "Christmas Deals" section with a countdown and gift links. After 6 January it switches off without you doing anything.
 To force it, set `SEASON=christmas` (always on) or `SEASON=off` (always off) in Vercel, then redeploy. The order-by date (7 December) is in `lib/season.ts`.
 
+## 8b. Customer emails (tracking updates) — Resend, free
+Customers who type an email at checkout get an email when they order, when they pay, at every tracking step
+(ordered from China, at China warehouse, on the way, customs, in Kampala, out for delivery, delivered) and a
+reminder every 3 days if they owe a balance on goods that have arrived. Until you add a key, emails are only
+logged (“simulated”) in **Admin → Money & reports**, so you can see what would have been sent.
+1. Sign up at https://resend.com (free: 3,000 emails a month) → **API Keys** → create one → `RESEND_API_KEY`.
+2. **Domains** → add your domain (e.g. airduuka.com) and add the DNS records it shows. Then set
+   `RESEND_FROM` to e.g. `Airduuka <orders@airduuka.com>`. (Without your own domain Resend only delivers to your own address.)
+3. Redeploy. If you already ran `supabase/schema.sql`, run it again: it adds the `shipments`, `expenses` and `notifications` tables.
+
+## Running the business (Admin)
+- **Dashboard → Today's to-do**: what needs doing now (orders to buy, orders not in a cargo batch, balances to collect).
+- **Stock & buying**: the buying list of everything customers paid for, with links to Taobao/Pinduoduo. Optional Kampala stock counts.
+- **Orders → open an order**: change the tracking step (emails the customer), record cash/MoMo payments taken outside the site, save the supplier order number and real cost, print a receipt, WhatsApp the customer.
+- **Cargo & tracking**: put orders into a cargo batch with the air waybill number and ETA. Moving the batch moves every order in it and emails every customer.
+- **Customers**: everyone who ordered, how much they spent and owe, repeat buyers.
+- **Money & reports**: balances owed, monthly profit & loss, best sellers, expenses, email log, Excel (CSV) downloads.
+
 ## 9. Your own domain (later)
 Buy `airduuka.com` or `airduuka.co.ug`, then Vercel → Settings → Domains → Add. Set `NEXT_PUBLIC_SITE_URL` to it.
 

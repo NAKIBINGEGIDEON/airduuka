@@ -1,9 +1,9 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { seedProducts, seedCommunity } from "./seed";
-import type { CommunityPost, Event, Order, Product, SocialPost, Subscriber } from "./types";
+import type { CommunityPost, Event, Expense, Notification, Order, Product, Shipment, SocialPost, Subscriber } from "./types";
 
-type Collections = { products: Product; orders: Order; social_posts: SocialPost; community_posts: CommunityPost; subscribers: Subscriber; events: Event };
+type Collections = { products: Product; orders: Order; social_posts: SocialPost; community_posts: CommunityPost; subscribers: Subscriber; events: Event; shipments: Shipment; expenses: Expense; notifications: Notification };
 type Name = keyof Collections;
 
 const SUPA_URL = process.env.SUPABASE_URL;
@@ -40,6 +40,9 @@ async function loadLocal(): Promise<Local> {
     mem = JSON.parse(await fs.readFile(FILE, "utf8")) as Local;
     mem.subscribers ??= [];
     mem.events ??= [];
+    mem.shipments ??= [];
+    mem.expenses ??= [];
+    mem.notifications ??= [];
     // add any new built-in products (e.g. real products added in code) that the file doesn't have yet
     const changes = syncBuiltIns(mem.products);
     for (const p of changes) {
@@ -49,7 +52,7 @@ async function loadLocal(): Promise<Local> {
     }
     if (changes.length) await saveLocal().catch(() => {});
   } catch {
-    mem = { products: seedProducts(), orders: [], social_posts: [], community_posts: seedCommunity(), subscribers: [], events: [] };
+    mem = { products: seedProducts(), orders: [], social_posts: [], community_posts: seedCommunity(), subscribers: [], events: [], shipments: [], expenses: [], notifications: [] };
     await saveLocal();
   }
   return mem!;
@@ -62,7 +65,7 @@ async function saveLocal() {
 /* ---------------- Public API ---------------- */
 export async function list<N extends Name>(name: N): Promise<Collections[N][]> {
   if (useSupabase) {
-    const rows = await supa<{ data: Collections[N] }[]>("GET", `${name}?select=data&order=created_at.desc${name === "events" ? "&limit=5000" : ""}`);
+    const rows = await supa<{ data: Collections[N] }[]>("GET", `${name}?select=data&order=created_at.desc${name === "events" || name === "notifications" ? "&limit=5000" : ""}`);
     // Fresh install: show sample products until the first real import (a social post exists after any import)
     if (name === "products" && rows.length === 0 && (await supa<unknown[]>("GET", "social_posts?select=id&limit=1")).length === 0) {
       for (const p of seedProducts()) await upsert("products", p);

@@ -1,11 +1,15 @@
 import { cookies } from "next/headers";
 import { aiCampaigns } from "@/lib/ai";
 import { ADMIN_COOKIE, adminPassword, adminToken } from "@/lib/auth";
-import { get, list, remove, upsert } from "@/lib/db";
+import { get, list, remove, upsert, uid } from "@/lib/db";
+import { emailCustomer } from "@/lib/email";
+import { recordPayment, setOrderStatus } from "@/lib/orders";
+import { saveShipment, setShipmentStatus } from "@/lib/shipments";
+import { exportCsv } from "@/lib/reports";
 import { storeUpload } from "@/lib/images";
 import { importProduct } from "@/lib/importers";
 import { publishProduct } from "@/lib/social";
-import type { OrderStatus, Product } from "@/lib/types";
+import type { Expense, Order, OrderStatus, PaymentRecord, Product, Shipment } from "@/lib/types";
 
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
@@ -42,6 +46,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         if ("featured" in b) patch.featured = Boolean(b.featured);
         if ("stock" in b) patch.stock = b.stock;
         if ("weightKg" in b) patch.weightKg = Number(b.weightKg);
+        if ("stockQty" in b) patch.stockQty = b.stockQty === "" || b.stockQty === null ? undefined : Math.max(0, Math.floor(Number(b.stockQty)));
+        if ("lowStockAt" in b) patch.lowStockAt = b.lowStockAt === "" ? undefined : Math.max(0, Number(b.lowStockAt));
         return Response.json(await upsert("products", { ...p, ...patch, updatedAt: new Date().toISOString() }));
       }
       case "remove-samples": {
@@ -54,8 +60,60 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       case "order": {
         const o = await get("orders", b.id);
         if (!o) throw new Error("not found");
-        return Response.json(await upsert("orders", { ...o, status: b.status as OrderStatus, updatedAt: new Date().toISOString() }));
+        let cur: Order = o;
+        if (b.status && (b.status !== o.status || b.note)) cur = await setOrderStatus(o.id, b.status as OrderStatus, { note: b.note, notify: b.notify !== false, eta: b.eta || undefined });
+        const patch: Partial<Order> = {};
+        if ("eta" in b) patch.eta = b.eta || undefined;
+        if ("adminNotes" in b) patch.adminNotes = String(b.adminNotes ?? "").slice(0, 4000) || undefined;
+        if ("supplier" in b) patch.supplier = { orderNo: b.supplier?.orderNo || undefined, costCNY: b.supplier?.costCNY ? Number(b.supplier.costCNY) : undefined, chinaTracking: b.supplier?.chinaTracking || undefined, purchasedAt: b.supplier?.purchasedAt || cur.supplier?.purchasedAt };
+        if (Object.keys(patch).length) cur = await upsert("orders", { ...cur, ...patch, updatedAt: new Date().toISOString() });
+        if ("shipmentId" in b && b.shipmentId !== (cur.shipmentId ?? "")) {
+          if (cur.shipmentId) {
+            const old = await get("shipments", cur.shipmentId);
+            if (old) await saveShipment({ id: old.id, orderIds: old.orderIds.filter((x) => x !== cur.id) });
+          }
+          if (b.shipmentId) {
+            const s = await get("shipments", b.shipmentId);
+            if (s) await saveShipment({ id: s.id, orderIds: [...s.orderIds, cur.id] });
+          }
+          cur = (await get("orders", cur.id))!;
+        }
+        return Response.json(cur);
       }
+      case "order-payment": {
+        const amount = Math.round(Number(b.amountUGX));
+        if (!(amount > 0)) throw new Error("Enter the amount received");
+        const method = (["cash", "mtn", "airtel", "bank", "other"].includes(b.method) ? b.method : "other") as PaymentRecord["method"];
+        return Response.json(await recordPayment(b.id, amount, "manual", undefined, undefined, { method, note: b.note || undefined }));
+      }
+      case "remind": {
+        const o = await get("orders", b.id);
+        if (!o) throw new Error("not found");
+        if (!o.customer.email) throw new Error("This customer has no email address. Use the WhatsApp button instead.");
+        return Response.json({ status: await emailCustomer(o, { kind: "balance_reminder" }) });
+      }
+      case "shipment": {
+        const num = (v: unknown) => (v === "" || v === undefined || v === null ? undefined : Number(v));
+        return Response.json(await saveShipment({ id: b.id || undefined, code: b.code, mode: b.mode, carrier: b.carrier, trackingNo: b.trackingNo, eta: b.eta || undefined, weightKg: num(b.weightKg), costUGX: num(b.costUGX), notes: b.notes, orderIds: Array.isArray(b.orderIds) ? b.orderIds.map(String) : undefined }));
+      }
+      case "shipment-status":
+        return Response.json(await setShipmentStatus(b.id, b.status as Shipment["status"], { note: b.note, notify: b.notify !== false }));
+      case "shipment-delete": {
+        const s = await get("shipments", b.id);
+        if (!s) throw new Error("not found");
+        await saveShipment({ id: s.id, orderIds: [] });
+        await remove("shipments", s.id);
+        return Response.json({ ok: true });
+      }
+      case "expense": {
+        const amount = Math.round(Number(b.amountUGX));
+        if (!(amount > 0)) throw new Error("Enter an amount");
+        const e: Expense = { id: uid("x_"), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : new Date().toISOString().slice(0, 10), category: b.category || "other", amountUGX: amount, note: b.note || undefined, shipmentId: b.shipmentId || undefined, createdAt: new Date().toISOString() };
+        return Response.json(await upsert("expenses", e));
+      }
+      case "expense-delete":
+        await remove("expenses", b.id);
+        return Response.json({ ok: true });
       case "campaigns": {
         const season = new Date().toLocaleDateString("en-UG", { month: "long", year: "numeric" });
         const r = await aiCampaigns(await list("products"), season);
@@ -68,6 +126,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 400 });
   }
+}
+
+/** CSV downloads for Excel / Google Sheets: /api/admin/export?type=orders|customers|expenses */
+export async function GET(req: Request, { params }: { params: Promise<{ action: string }> }) {
+  const { action } = await params;
+  if (action !== "export") return new Response("unknown action", { status: 404 });
+  const type = new URL(req.url).searchParams.get("type") ?? "orders";
+  const csv = await exportCsv(type);
+  if (csv === null) return new Response("unknown export", { status: 404 });
+  return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="airduuka-${type}-${new Date().toISOString().slice(0, 10)}.csv"` } });
 }
 
 function splitList(v: unknown) {

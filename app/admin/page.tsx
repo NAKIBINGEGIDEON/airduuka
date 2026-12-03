@@ -3,7 +3,8 @@ import { aiEnabled } from "@/lib/ai";
 import { config } from "@/lib/config";
 import { dbMode, list } from "@/lib/db";
 import { getRates } from "@/lib/fx";
-import { STATUS_LABEL } from "@/lib/orders";
+import { emailLive } from "@/lib/email";
+import { STATUS_LABEL } from "@/lib/status";
 import { paymentsLive } from "@/lib/payments";
 import { socialStatus } from "@/lib/social";
 import AdminNav from "./AdminNav";
@@ -23,12 +24,21 @@ export default async function Admin() {
   const carted = count(week.filter((e) => e.type === "cart").map((e) => e.productId));
   const cartMap = Object.fromEntries(carted);
   const visits = week.filter((e) => e.type === "visit").length;
+  const todo = [
+    [orders.filter((o) => o.status === "paid" || o.status === "booked").length, "orders to buy from China", "/admin/stock"],
+    [orders.filter((o) => ["booked", "paid", "ordered_from_china", "at_china_warehouse"].includes(o.status) && !o.shipmentId).length, "orders not in a cargo batch", "/admin/shipments"],
+    [orders.filter((o) => o.status === "arrived_kampala").length, "orders in Kampala waiting for delivery", "/admin/orders?tab=kampala"],
+    [orders.filter((o) => ["arrived_kampala", "out_for_delivery"].includes(o.status) && o.totalUGX > o.amountPaidUGX).length, "customers owe a balance on arrived goods", "/admin/money"],
+    [orders.filter((o) => o.status === "pending_payment" && Date.now() - Date.parse(o.createdAt) > 86_400_000).length, "unpaid orders older than a day (call them)", "/admin/orders?tab=unpaid"],
+    [products.filter((p) => typeof p.stockQty === "number" && p.stockQty <= (p.lowStockAt ?? 2)).length, "products running low in Kampala", "/admin/stock"],
+  ] as const;
   const paid = orders.filter((o) => o.amountPaidUGX > 0);
   const revenue = paid.reduce((s, o) => s + o.amountPaidUGX, 0);
   const setup = [
     ["Database (Supabase)", dbMode === "supabase", "SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY"],
     ["Payments (Flutterwave)", paymentsLive, "FLW_SECRET_KEY"],
     ["AI marketer & translation (Claude)", aiEnabled, "ANTHROPIC_API_KEY"],
+    ["Customer emails (Resend)", emailLive, "RESEND_API_KEY + RESEND_FROM"],
     ["Taobao / Pinduoduo import provider", Boolean(process.env.IMPORT_API_BASE), "IMPORT_API_BASE + IMPORT_API_KEY"],
     ...socialStatus().map((s) => [`Auto-post: ${s.channel}`, s.connected, "see SETUP.md"] as const),
   ] as const;
@@ -42,6 +52,14 @@ export default async function Admin() {
             <div key={a} className="card p-5"><div className="text-xs text-ink-500">{a}</div><div className="mt-1 text-2xl font-extrabold">{b}</div></div>
           ))}
         </div>
+        <div className="card mt-6 p-6">
+          <h2 className="font-bold">Today&apos;s to-do</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {todo.map(([n, label, href]) => (
+              <li key={label}><Link href={href} className={`flex items-center gap-3 rounded-xl p-3 text-sm ring-1 ${n ? "bg-brand-50 ring-brand-200" : "ring-ink-100 text-ink-500"}`}><b className="text-2xl">{n}</b>{label}</Link></li>
+            ))}
+          </ul>
+        </div>
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="card p-6 lg:col-span-2">
             <div className="flex justify-between"><h2 className="font-bold">Latest orders</h2><Link href="/admin/orders" className="text-sm text-brand-600">All →</Link></div>
@@ -49,7 +67,7 @@ export default async function Admin() {
               <tbody>
                 {orders.slice(0, 8).map((o) => (
                   <tr key={o.id} className="border-t border-ink-100">
-                    <td className="py-2 font-mono text-xs">{o.ref}</td><td>{o.customer.name}</td><td>{o.customer.district}</td><td>UGX {o.totalUGX.toLocaleString()}</td><td className="text-xs">{STATUS_LABEL[o.status]}</td>
+                    <td className="py-2 font-mono text-xs"><Link href={`/admin/orders/${o.id}`} className="text-brand-700 underline">{o.ref}</Link></td><td>{o.customer.name}</td><td>{o.customer.district}</td><td>UGX {o.totalUGX.toLocaleString()}</td><td className="text-xs">{STATUS_LABEL[o.status]}</td>
                   </tr>
                 ))}
                 {!orders.length && <tr><td className="py-6 text-center text-ink-500">No orders yet. Share your link on WhatsApp to get the first one!</td></tr>}

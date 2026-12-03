@@ -198,22 +198,6 @@ export function ProductRow({ p }: { p: { id: string; slug: string; title: string
   );
 }
 
-export function OrderStatusSelect({ id, status }: { id: string; status: string }) {
-  const [s, setS] = useState(status);
-  return (
-    <select
-      className="input py-1.5"
-      value={s}
-      onChange={async (e) => {
-        setS(e.target.value);
-        await adminPost("order", { id, status: e.target.value });
-      }}
-    >
-      {["pending_payment", "booked", "paid", "ordered_from_china", "in_transit", "arrived_kampala", "delivered", "cancelled"].map((x) => <option key={x} value={x}>{x.replace(/_/g, " ")}</option>)}
-    </select>
-  );
-}
-
 export function CampaignGenerator({ aiReady }: { aiReady: boolean }) {
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<{ campaigns?: { name: string; idea: string; channel: string; when: string; post: string }[]; tips?: string[]; error?: string } | null>(null);
