@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: { 50: "#fff8eb", 100: "#feeac7", 200: "#fdd28a", 300: "#fcb44d", 400: "#fb9824", 500: "#f5760b", 600: "#d95406", 700: "#b43909", 800: "#922c0e", 900: "#78260f" },
-        ink: { 900: "#0f1b2d", 800: "#1b2a40", 700: "#2b3d57", 500: "#5b6b82", 300: "#a9b4c4", 100: "#e8edf3" },
-        leaf: { 500: "#1f9d55", 600: "#17803f" },
+        brand: { 50: "#f6f2ff", 100: "#ece4ff", 200: "#dacbff", 300: "#bfa3ff", 400: "#9f6ffc", 500: "#7c3aed", 600: "#6928d4", 700: "#5a21b5", 800: "#4a1d91", 900: "#3d1a74" },
+        ink: { 900: "#0a0a0a", 800: "#1f1f1f", 700: "#333333", 500: "#666666", 300: "#b3b3b3", 100: "#ececec" },
+        leaf: { 500: "#7c3aed", 600: "#5a21b5" },
       },
       fontFamily: { sans: ["var(--font-sans)", "system-ui", "sans-serif"] },
-      boxShadow: { card: "0 1px 2px rgba(15,27,45,.06), 0 8px 24px -12px rgba(15,27,45,.18)" },
+      boxShadow: { card: "0 1px 2px rgba(0,0,0,.06), 0 8px 24px -12px rgba(0,0,0,.18)" },
     },
   },
   plugins: [],
