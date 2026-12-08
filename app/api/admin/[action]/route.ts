@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { aiCampaigns } from "@/lib/ai";
+import { aiCampaigns, aiEnabled, aiReadListing } from "@/lib/ai";
 import { ADMIN_COOKIE, adminPassword, adminToken } from "@/lib/auth";
 import { get, list, remove, upsert, uid } from "@/lib/db";
 import { emailCustomer } from "@/lib/email";
@@ -27,6 +27,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         return Response.json({ ok: true });
       case "upload": // one photo at a time keeps each request well under Vercel's 4.5 MB limit
         return Response.json({ url: await storeUpload(String(b.dataUrl ?? "")) });
+      case "read-listing": {
+        // Screenshots from the phone and/or page text from the "Send to Airduuka" browser button -> form fields
+        if (!aiEnabled) return Response.json({ error: "Reading screenshots needs ANTHROPIC_API_KEY in Vercel → Settings → Environment Variables." }, { status: 400 });
+        const screens = Array.isArray(b.screens) ? b.screens.map(String) : [];
+        const r = await aiReadListing(screens, String(b.text ?? "").slice(0, 4000));
+        if (!r) throw new Error("Couldn't read that. Try a clearer screenshot that shows the title and price.");
+        return Response.json(r);
+      }
       case "import": {
         const p = await importProduct({ ...b, priceCNY: b.priceCNY ? Number(b.priceCNY) : undefined, weightKg: b.weightKg ? Number(b.weightKg) : undefined, images: String(b.images ?? "").split(/\s+/).filter((x) => /^(https?:)?\/\//.test(x)), uploads: Array.isArray(b.uploads) ? b.uploads : [], colours: splitList(b.colours), sizes: splitList(b.sizes) });
         await upsert("products", { ...p, featured: Boolean(b.featured) });

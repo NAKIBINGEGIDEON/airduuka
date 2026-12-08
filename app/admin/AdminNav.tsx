@@ -7,7 +7,7 @@ const LINKS = [
   ["/admin/customers", "Customers"],
   ["/admin/stock", "Stock & buying"],
   ["/admin/money", "Money & reports"],
-  ["/admin/import", "Import product"],
+  ["/admin/import", "➕ Add product"],
   ["/admin/products", "Products & prices"],
   ["/admin/marketing", "AI marketing & socials"],
 ];

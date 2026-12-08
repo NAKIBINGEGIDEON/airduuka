@@ -22,10 +22,12 @@ async function google(texts: string[], target: string): Promise<string[] | null>
  * Translate a Chinese listing to English, Luganda and Swahili.
  * Order of preference: Claude (also cleans up spammy titles) -> Google Translate -> keep original.
  */
-export async function translateListing(zhTitle: string, zhDesc: string): Promise<{ title: LocalizedText; description: LocalizedText; category?: string }> {
-  const ai = await aiTranslateProduct(zhTitle, zhDesc);
+export async function translateListing(zhTitle: string, zhDesc: string, options: string[] = []): Promise<{ title: LocalizedText; description: LocalizedText; category?: string; options?: string[] }> {
+  const zhOptions = options.filter((o) => /[\u4e00-\u9fff]/.test(o)); // colour / size names still in Chinese
+  const ai = await aiTranslateProduct(zhTitle, zhDesc, zhOptions);
   if (ai?.title?.en) {
-    return { title: { ...ai.title, en: ai.title.en, zh: zhTitle }, description: { ...ai.description, en: ai.description?.en ?? "", zh: zhDesc }, category: ai.category };
+    const tr = Array.isArray(ai.options) && ai.options.length === zhOptions.length ? ai.options : zhOptions;
+    return { title: { ...ai.title, en: ai.title.en, zh: zhTitle }, description: { ...ai.description, en: ai.description?.en ?? "", zh: zhDesc }, category: ai.category, options: options.map((o) => (zhOptions.includes(o) ? String(tr[zhOptions.indexOf(o)] || o) : o)) };
   }
   const [en, lg, sw] = await Promise.all([google([zhTitle, zhDesc], "en"), google([zhTitle, zhDesc], "lg"), google([zhTitle, zhDesc], "sw")]);
   if (en) {

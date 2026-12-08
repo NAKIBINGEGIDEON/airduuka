@@ -11,7 +11,7 @@ Customers pay in Uganda Shillings with MTN Mobile Money, Airtel Money or card, a
 Voice: warm, confident, Kampala-street-smart, never pushy. Use simple English that a Ugandan shopper on a phone understands. Light Ugandan flavour is welcome ("Nyabo", "Ssebo", "Tugende!") but don't overdo it. Never invent discounts, guarantees or facts that aren't given.`;
 
 /** Low-effort single call that returns text. Returns null when AI is not configured or fails. */
-async function ask(prompt: string, maxTokens = 2000): Promise<string | null> {
+async function ask(prompt: string, maxTokens = 2000, images: { mediaType: string; data: string }[] = []): Promise<string | null> {
   if (!client) return null;
   try {
     const res = await client.beta.messages.create({
@@ -21,7 +21,15 @@ async function ask(prompt: string, maxTokens = 2000): Promise<string | null> {
       fallbacks: "default",
       output_config: { effort: "low" },
       system: BRAND_VOICE,
-      messages: [{ role: "user", content: prompt }],
+      messages: [
+        {
+          role: "user",
+          content: [
+            ...images.map((im) => ({ type: "image" as const, source: { type: "base64" as const, media_type: im.mediaType as "image/jpeg", data: im.data } })),
+            { type: "text" as const, text: prompt },
+          ],
+        },
+      ],
     });
     if (res.stop_reason === "refusal") return null;
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
@@ -42,16 +50,64 @@ function parseJson<T>(text: string | null): T | null {
 }
 
 /** Translate Chinese product text into English, Luganda and Swahili and clean it up for Ugandan shoppers. */
-export async function aiTranslateProduct(zhTitle: string, zhDescription: string) {
+export async function aiTranslateProduct(zhTitle: string, zhDescription: string, options: string[] = []) {
   const out = await ask(
     `Translate this Chinese marketplace listing for Ugandan shoppers. Rewrite the title so it is short (max 70 chars), clear and free of keyword spam. Write a 2-3 sentence description with the key specs.
-Return ONLY JSON: {"title":{"en":"","lg":"","sw":""},"description":{"en":"","lg":"","sw":""},"category":"one of phones|fashion|shoes|home|beauty|electronics|kids|business"}
-lg = Luganda, sw = Swahili.
+Return ONLY JSON: {"title":{"en":"","lg":"","sw":""},"description":{"en":"","lg":"","sw":""},"category":"one of phones|fashion|shoes|home|beauty|electronics|kids|business","options":[]}
+lg = Luganda, sw = Swahili. "options": the OPTIONS below translated to short English, same order and count (keep sizes/numbers as they are).
 
 TITLE: ${zhTitle}
-DESCRIPTION: ${zhDescription}`,
+DESCRIPTION: ${zhDescription}
+OPTIONS: ${JSON.stringify(options)}`,
   );
-  return parseJson<{ title: Record<string, string>; description: Record<string, string>; category: string }>(out);
+  return parseJson<{ title: Record<string, string>; description: Record<string, string>; category: string; options?: string[] }>(out);
+}
+
+export interface ReadListing {
+  zhTitle: string;
+  zhDescription: string;
+  priceCNY: number | null;
+  colours: string[]; // "Pink" or "Pink ¥45" when that colour costs more
+  sizes: string[];
+  weightKg: number | null;
+  notes: string;
+}
+
+/**
+ * Read a Taobao / Pinduoduo / 1688 listing from phone screenshots and/or the page text the browser button sends.
+ * The seller checks the result on the import form before anything is published.
+ */
+export async function aiReadListing(screens: string[], pageText = ""): Promise<ReadListing | null> {
+  const images = screens
+    .map((d) => d.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/))
+    .filter((m): m is RegExpMatchArray => Boolean(m))
+    .slice(0, 4)
+    .map((m) => ({ mediaType: m[1], data: m[2] }));
+  if (!images.length && !pageText.trim()) return null;
+  const out = await ask(
+    `These are ${images.length ? "screenshots" : "the text"} of ONE product listing on a Chinese marketplace (Taobao, Tmall, Pinduoduo or 1688). Read it for a reseller who will buy 1 unit.
+- zhTitle: the product title exactly as written (Chinese is fine).
+- zhDescription: the key specs you can see (material, capacity, size chart, what's in the box), short, Chinese or English.
+- priceCNY: what the reseller actually pays for 1 unit in yuan. Pinduoduo: the group-buy price (拼单价 / 券后价 for 1 item), not the single-buy price. Taobao/Tmall: the current price after shop discount (到手价/券后价) if shown, else the main price. Ignore crossed-out prices, deposits, "from" prices of bundles and coupons that need a minimum spend. If options cost different amounts, give the cheapest. null if you can't see a price.
+- colours: the colour / style options (颜色分类 / 款式). Translate to short English names. If an option costs more than priceCNY, add its price like "Pink ¥45".
+- sizes: the size options (尺码 / 尺寸), as written.
+- weightKg: product weight in kg if stated, else null.
+- notes: anything the reseller should double-check (e.g. "price shown is for a 2-pack", "logo of another brand visible"), or "".
+Return ONLY JSON: {"zhTitle":"","zhDescription":"","priceCNY":0,"colours":[],"sizes":[],"weightKg":null,"notes":""}${pageText ? `\n\nPAGE TEXT:\n${pageText.slice(0, 4000)}` : ""}`,
+    1500,
+    images,
+  );
+  const r = parseJson<ReadListing>(out);
+  if (!r) return null;
+  return {
+    zhTitle: String(r.zhTitle ?? ""),
+    zhDescription: String(r.zhDescription ?? ""),
+    priceCNY: Number(r.priceCNY) > 0 ? Number(r.priceCNY) : null,
+    colours: Array.isArray(r.colours) ? r.colours.map(String).slice(0, 20) : [],
+    sizes: Array.isArray(r.sizes) ? r.sizes.map(String).slice(0, 30) : [],
+    weightKg: Number(r.weightKg) > 0 ? Number(r.weightKg) : null,
+    notes: String(r.notes ?? ""),
+  };
 }
 
 export interface Captions {

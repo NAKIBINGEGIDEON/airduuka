@@ -7,7 +7,9 @@ export async function middleware(req: NextRequest) {
   const ok = req.cookies.get(ADMIN_COOKIE)?.value === (await adminToken());
   if (ok) return NextResponse.next();
   if (pathname.startsWith("/api/")) return new NextResponse("unauthorized", { status: 401 });
-  return NextResponse.redirect(new URL("/admin/login", req.url));
+  const login = new URL("/admin/login", req.url);
+  login.searchParams.set("next", pathname); // the browser keeps any #grab=… data across this redirect
+  return NextResponse.redirect(login);
 }
 
 export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };
