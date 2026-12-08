@@ -19,3 +19,4 @@ body { @apply bg-[#fafafa] text-ink-900 antialiased; }
 
 /* Lift the WhatsApp button above the phone buy bar on product pages */
 @media (max-width: 1023px) { body:has(.buybar.translate-y-0) .wa-fab { bottom: 5.5rem; } }
+@media (max-width: 639px) { body.install-open .wa-fab { opacity: 0; pointer-events: none; } }
