@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:payments": "node tests/payments.test.mjs",
-    "test:backoffice": "node tests/backoffice.test.mjs"
+    "test:backoffice": "node tests/backoffice.test.mjs",
+    "test:quickadd": "node tests/quickadd.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

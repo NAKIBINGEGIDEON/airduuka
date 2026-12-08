@@ -37,8 +37,11 @@ Without it, orders are stored in temporary memory on Vercel and **can disappear*
 With Supabase set up, every photo is copied to your own storage (bucket `product-images`, created by `schema.sql`), so it never disappears when the seller changes the listing, and Instagram/TikTok accept it.
 Product photos belong to the sellers who took them. Using them to resell the same item is common practice, but taking your own photos when goods arrive in Kampala is safest and looks more trustworthy.
 
-Taobao and Pinduoduo do not give foreign shops an official API. Two options:
-- **Now (free):** in Admin → Import, paste the link plus the title, price (¥) and image links from the app. Claude translates it.
+Taobao and Pinduoduo do not give foreign shops an official API, and they block servers. So products come in through **your** phone or browser, where you are logged in. Admin → **➕ Add product** has two quick ways:
+- **On the phone (app):** take 1–3 screenshots of the product page (title, price, colours/sizes) and upload them in box 2. Claude reads the title, the price you'd really pay (Pinduoduo group price, Taobao after-discount price), colours and sizes into the form. Add the original photos (long-press → 保存图片) in box 4, paste the Share link in box 1, check, press **Publish**. Needs `ANTHROPIC_API_KEY`.
+- **On a computer (browser):** drag the **Send to Airduuka** button from that page to your bookmarks bar once. On any Taobao, Tmall, 1688 or Pinduoduo (mobile.yangkeduo.com) product page, click it: Airduuka opens with title, price, photos, colours and sizes filled in (Claude double-checks the price). Check and press **Publish**.
+On Publish everything else is automatic: Chinese colour/size names are translated, the title and description are translated into English, Luganda and Swahili, the UGX price is ¥ × today's rate + markup (shipping separate), and it is posted to your social pages. A colour that costs more can be written like `Black ¥35`.
+Test: `npm run build && npm run test:quickadd` (uses a fake Claude and fake shop pages).
 - **Later (automatic):** subscribe to a data provider (e.g. TMAPI, Onebound, OTCommerce, or a "Taobao" API on RapidAPI),
   set `IMPORT_API_BASE` and `IMPORT_API_KEY`, and adjust `mapProviderItem()` in `lib/importers.ts` to the provider's format.
   The daily job then also re-checks origin prices so your UGX prices follow China prices.

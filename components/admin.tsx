@@ -18,7 +18,8 @@ export function LoginForm() {
         e.preventDefault();
         try {
           await adminPost("login", { password: pw });
-          location.href = "/admin";
+          const next = new URLSearchParams(location.search).get("next") ?? "";
+          location.href = (/^\/admin(\/[\w/-]*)?$/.test(next) ? next : "/admin") + location.hash;
         } catch (x) {
           setErr((x as Error).message);
         }
@@ -29,134 +30,6 @@ export function LoginForm() {
       {err && <p className="text-sm text-red-500">{err}</p>}
       <button className="btn-primary w-full">Log in</button>
     </form>
-  );
-}
-
-/** Keep phone photos sharp (max 1600px, high-quality JPEG) while staying under Vercel's upload limit. */
-function shrink(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", 0.86));
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
-  });
-}
-
-export function ImportForm({ providerReady, aiReady }: { providerReady: boolean; aiReady: boolean }) {
-  const [uploads, setUploads] = useState<string[]>([]);
-  const [f, setF] = useState({ url: "", zhTitle: "", zhDescription: "", priceCNY: "", weightKg: "0.5", images: "", colours: "", sizes: "", category: "", featured: false, autopost: true });
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ product?: { slug: string; title: { en: string } }; social?: { captions: Record<string, string>; results: { channel: string; status: string; error?: string }[] }; error?: string } | null>(null);
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <form
-        className="card space-y-3 p-6"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setRes(null);
-          try {
-            setRes(await adminPost("import", { ...f, uploads }));
-            setUploads([]);
-          } catch (x) {
-            setRes({ error: (x as Error).message });
-          }
-          setBusy(false);
-        }}
-      >
-        <label className="text-sm font-semibold">Taobao / Pinduoduo / 1688 link</label>
-        <input className="input" placeholder="Paste the link, or the whole “Share” text from the app" value={f.url} onChange={set("url")} />
-        {!providerReady && <p className="rounded-lg bg-brand-50 p-3 text-xs text-brand-800">No import provider connected yet, so also paste the details below (you can copy them from the Taobao / Pinduoduo app). {aiReady ? "Claude will translate them into English, Luganda and Swahili." : "Add ANTHROPIC_API_KEY or GOOGLE_TRANSLATE_API_KEY to auto-translate."}</p>}
-        <input className="input" placeholder="Title (Chinese is fine) 中文标题" value={f.zhTitle} onChange={set("zhTitle")} />
-        <textarea className="input min-h-20" placeholder="Description / specs (Chinese is fine)" value={f.zhDescription} onChange={set("zhDescription")} />
-        <div className="grid grid-cols-3 gap-3">
-          <input className="input" placeholder="Price ¥ (CNY)" value={f.priceCNY} onChange={set("priceCNY")} />
-          <input className="input" placeholder="Weight kg" value={f.weightKg} onChange={set("weightKg")} />
-          <select className="input" value={f.category} onChange={set("category")}>
-            <option value="">Auto category</option>
-            {["phones", "fashion", "shoes", "home", "beauty", "electronics", "kids", "business"].map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="text-sm font-semibold">Photos</label>
-          <p className="text-xs text-ink-500">Upload photos saved from the Taobao / Pinduoduo app (long-press → Save image) or your own photos. Up to 8, as originals (not screenshots).</p>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ink-900 file:px-4 file:py-2 file:text-white"
-            onChange={async (e) => {
-              const files = Array.from(e.target.files ?? []).slice(0, 8 - uploads.length);
-              e.target.value = "";
-              setBusy(true);
-              const urls: string[] = [];
-              for (const file of files) {
-                try {
-                  const { url } = await adminPost("upload", { dataUrl: await shrink(file) });
-                  urls.push(url);
-                } catch (x) {
-                  setRes({ error: `Photo upload failed: ${(x as Error).message}` });
-                }
-              }
-              setUploads((u) => [...u, ...urls].slice(0, 8));
-              setBusy(false);
-            }}
-          />
-          {uploads.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {uploads.map((u, i) => (
-                <button type="button" key={i} onClick={() => setUploads(uploads.filter((_, j) => j !== i))} className="relative" title="Remove">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={u} alt="" className="h-16 w-16 rounded-lg object-cover" />
-                  <span className="absolute bottom-0 left-0 rounded-tr-md bg-ink-900/80 px-1 text-[10px] text-white">{i + 1}</span>
-                  <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-red-500 text-[10px] text-white">✕</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <textarea className="input" placeholder="…or image links, one per line (right-click a photo on Taobao → Copy image address)" value={f.images} onChange={set("images")} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input className="input" placeholder="Colours, e.g. Pink, White, Blue" value={f.colours} onChange={set("colours")} />
-          <input className="input" placeholder="Sizes, e.g. S, M, L, XL or 38, 39, 40" value={f.sizes} onChange={set("sizes")} />
-        </div>
-        <p className="text-xs text-ink-500">Upload the photos in the same order as the colours: photo 1 = colour 1, photo 2 = colour 2… Customers then see each colour&apos;s photo when they pick it.</p>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.featured} onChange={(e) => setF({ ...f, featured: e.target.checked })} /> Feature on home page</label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.autopost} onChange={(e) => setF({ ...f, autopost: e.target.checked })} /> Post automatically to Facebook, Instagram, WhatsApp, TikTok & Telegram</label>
-        <button disabled={busy} className="btn-primary w-full">{busy ? "Importing & translating…" : "Import product"}</button>
-      </form>
-      <div className="space-y-3">
-        {res?.error && <p className="card p-4 text-sm text-red-600">{res.error}</p>}
-        {res?.product && (
-          <div className="card p-5 text-sm">
-            <p>✅ Imported <a className="font-semibold text-brand-600" href={`/products/${res.product.slug}`} target="_blank">{res.product.title.en}</a></p>
-            {res.social && (
-              <>
-                <h3 className="mt-4 font-bold">Social posts</h3>
-                <ul className="mt-2 space-y-1">
-                  {res.social.results.map((r) => (
-                    <li key={r.channel} className="capitalize">{r.channel}: <b className={r.status === "posted" ? "text-leaf-600" : r.status === "failed" ? "text-red-500" : "text-ink-500"}>{r.status}</b> {r.error && <span className="text-xs text-red-500">{r.error}</span>}</li>
-                  ))}
-                </ul>
-                <h3 className="mt-4 font-bold">AI captions</h3>
-                {Object.entries(res.social.captions).filter(([k]) => k !== "hashtags").map(([k, v]) => (
-                  <div key={k} className="mt-2 rounded-lg bg-ink-100/60 p-3"><div className="text-[11px] font-bold uppercase text-ink-500">{k}</div><p className="whitespace-pre-wrap">{v}</p></div>
-                ))}
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 
