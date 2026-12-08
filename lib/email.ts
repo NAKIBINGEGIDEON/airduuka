@@ -40,24 +40,24 @@ function layout(o: Order, heading: string, paragraphs: string[], cta?: { label: 
   const url = `${config.siteUrl}/order/${o.id}`;
   const rows = o.lines.map((l) => `<tr><td style="padding:6px 0">${l.qty} × ${esc(l.title)}</td><td style="padding:6px 0;text-align:right">${ugx(l.unitPriceUGX * l.qty)}</td></tr>`).join("");
   const balance = o.totalUGX - o.amountPaidUGX;
-  const html = `<!doctype html><html><body style="margin:0;background:#f4f6f9;font-family:Arial,Helvetica,sans-serif;color:#0f1b2d">
+  const html = `<!doctype html><html><body style="margin:0;background:#faf8fd;font-family:Arial,Helvetica,sans-serif;color:#1e1033">
 <div style="max-width:560px;margin:0 auto;padding:24px">
-  <div style="font-size:22px;font-weight:800;color:#f5760b">${esc(config.siteName)}</div>
+  <div style="font-size:22px;font-weight:800;color:#7c3aed">${esc(config.siteName)}</div>
   <div style="background:#fff;border-radius:16px;padding:24px;margin-top:12px">
     <h1 style="font-size:20px;margin:0 0 12px">${esc(heading)}</h1>
     ${paragraphs.map((p) => `<p style="margin:0 0 12px;line-height:1.5">${p}</p>`).join("")}
-    <p style="margin:16px 0"><a href="${cta?.url ?? url}" style="background:#f5760b;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;display:inline-block">${esc(cta?.label ?? "Track my order")}</a></p>
-    <div style="border-top:1px solid #e8edf3;margin-top:16px;padding-top:12px;font-size:14px">
-      <div style="color:#5b6b82">Order <b style="color:#0f1b2d">${esc(o.ref)}</b> · ${esc(STATUS_LABEL[o.status])}</div>
+    <p style="margin:16px 0"><a href="${cta?.url ?? url}" style="background:#7c3aed;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;display:inline-block">${esc(cta?.label ?? "Track my order")}</a></p>
+    <div style="border-top:1px solid #ece8f3;margin-top:16px;padding-top:12px;font-size:14px">
+      <div style="color:#6b5b80">Order <b style="color:#1e1033">${esc(o.ref)}</b> · ${esc(STATUS_LABEL[o.status])}</div>
       <table style="width:100%;margin-top:8px;font-size:14px">${rows}
         <tr><td style="padding:6px 0">Shipping &amp; clearance</td><td style="padding:6px 0;text-align:right">${ugx(o.shippingUGX)}</td></tr>
         <tr><td style="padding:6px 0"><b>Total</b></td><td style="padding:6px 0;text-align:right"><b>${ugx(o.totalUGX)}</b></td></tr>
         <tr><td style="padding:6px 0;color:#17803f">Paid</td><td style="padding:6px 0;text-align:right;color:#17803f">${ugx(o.amountPaidUGX)}</td></tr>
-        ${balance > 0 && o.amountPaidUGX > 0 ? `<tr><td style="padding:6px 0;color:#b43909">Balance</td><td style="padding:6px 0;text-align:right;color:#b43909">${ugx(balance)}</td></tr>` : ""}
+        ${balance > 0 && o.amountPaidUGX > 0 ? `<tr><td style="padding:6px 0;color:#5a21b5">Balance</td><td style="padding:6px 0;text-align:right;color:#5a21b5">${ugx(balance)}</td></tr>` : ""}
       </table>
     </div>
   </div>
-  <p style="font-size:12px;color:#5b6b82;text-align:center;margin-top:16px">Questions? WhatsApp or call ${esc(config.supportPhone)} · ${esc(config.supportEmail)}<br>${esc(config.siteUrl)}</p>
+  <p style="font-size:12px;color:#6b5b80;text-align:center;margin-top:16px">Questions? WhatsApp or call ${esc(config.supportPhone)} · ${esc(config.supportEmail)}<br>${esc(config.siteUrl)}</p>
 </div></body></html>`;
   const text = [heading, "", ...paragraphs.map((p) => p.replace(/<[^>]+>/g, "")), "", `Order ${o.ref}: ${STATUS_LABEL[o.status]}`, `Total ${ugx(o.totalUGX)}, paid ${ugx(o.amountPaidUGX)}`, `Track: ${cta?.url ?? url}`, "", `Questions? WhatsApp ${config.supportPhone}`].join("\n");
   return { html, text };
