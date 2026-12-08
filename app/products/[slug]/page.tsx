@@ -46,7 +46,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <div>
           <div className="flex gap-2 text-[11px] font-semibold uppercase tracking-wide">
             {p.source.platform !== "manual" && <span className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700">From {p.source.platform}</span>}
-            {p.stock === "preorder" ? <span className="rounded-full bg-brand-100 px-2.5 py-1 text-brand-700">{d.preorder}</span> : <span className="rounded-full bg-green-100 px-2.5 py-1 text-leaf-600">Available</span>}
+            {p.stock === "preorder" ? <span className="rounded-full bg-brand-100 px-2.5 py-1 text-brand-700">{d.preorder}</span> : <span className="rounded-full bg-brand-50 px-2.5 py-1 text-leaf-600">Available</span>}
           </div>
           <h1 className="mt-3 text-2xl font-extrabold leading-tight md:text-3xl">{t(p.title, locale)}</h1>
           {p.title.zh && <p className="mt-1 text-xs text-ink-300">{p.title.zh}</p>}
@@ -70,7 +70,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               {reviews.map((r) => (
                 <div key={r.id} className="card p-4 text-sm">
-                  <div className="flex items-center gap-2"><span className="text-brand-500">{stars(r.rating ?? 0)}</span><span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-leaf-600">✓ Verified buyer</span></div>
+                  <div className="flex items-center gap-2"><span className="text-brand-500">{stars(r.rating ?? 0)}</span><span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-leaf-600">✓ Verified buyer</span></div>
                   {r.text && <p className="mt-2">{r.text}</p>}
                   <div className="mt-2 text-xs text-ink-500">{r.author}{r.district ? ` · ${r.district}` : ""} · {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
                 </div>
