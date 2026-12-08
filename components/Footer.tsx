@@ -46,6 +46,7 @@ export default function Footer() {
           <h4 className="font-semibold text-white">Help</h4>
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/track">Track my order</Link></li>
+            <li><Link href="/get-app">📲 Get the Airduuka app</Link></li>
             <li><Link href="/#how">How it works</Link></li>
             <li><a href={`https://wa.me/${config.whatsapp}`}>WhatsApp {config.supportPhone}</a></li>
             <li><a href={`tel:+${config.whatsapp}`}>Call us</a></li>
