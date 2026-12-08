@@ -16,7 +16,23 @@ export const config = {
   supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+256 768 465 981",
   whatsapp: process.env.NEXT_PUBLIC_WHATSAPP || "256768465981",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "nakibingegideon7@gmail.com",
+  // Social pages, shown in the footer and on /community. Leave one empty ("") to hide it.
+  // To add Instagram/TikTok: paste the link here, or set the env var on Vercel and redeploy.
+  social: {
+    facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || "https://www.facebook.com/profile.php?id=61597363469719",
+    instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "",
+    tiktok: process.env.NEXT_PUBLIC_TIKTOK_URL || "",
+  },
 };
+
+/** Social links that are set, in display order, with WhatsApp last. */
+export const socialLinks = () =>
+  [
+    { name: "Facebook", url: config.social.facebook, cls: "bg-[#1877f2]" },
+    { name: "Instagram", url: config.social.instagram, cls: "bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af]" },
+    { name: "TikTok", url: config.social.tiktok, cls: "bg-black" },
+    { name: "WhatsApp", url: `https://wa.me/${config.whatsapp}`, cls: "bg-leaf-500" },
+  ].filter((s) => s.url);
 
 export const CURRENCIES = [
   { code: "UGX", label: "Uganda Shilling", flag: "🇺🇬", decimals: 0 },

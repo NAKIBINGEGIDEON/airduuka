@@ -1,17 +1,10 @@
 import Link from "next/link";
 import { Composer, Like } from "@/components/CommunityComposer";
-import { config } from "@/lib/config";
+import { config, socialLinks } from "@/lib/config";
 import { list } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Community" };
-
-const SOCIAL = [
-  ["Facebook", "https://facebook.com/airduuka", "bg-[#1877f2]"],
-  ["Instagram", "https://instagram.com/airduuka", "bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af]"],
-  ["TikTok", "https://tiktok.com/@airduuka", "bg-black"],
-  ["WhatsApp", `https://wa.me/${config.whatsapp}`, "bg-leaf-500"],
-];
 
 export default async function Community() {
   // unverified "reviews" (old samples) are hidden; real reviews come from buyers' order pages
@@ -57,8 +50,8 @@ export default async function Community() {
           <h2 className="font-bold">Follow Airduuka</h2>
           <p className="mt-1 text-xs text-ink-500">Every new product is posted automatically on all our pages.</p>
           <div className="mt-4 grid gap-2">
-            {SOCIAL.map(([n, u, c]) => (
-              <a key={n} href={u} className={`rounded-xl px-4 py-3 text-sm font-semibold text-white ${c}`}>{n}</a>
+            {socialLinks().map((s) => (
+              <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" className={`rounded-xl px-4 py-3 text-sm font-semibold text-white ${s.cls}`}>{s.name}</a>
             ))}
           </div>
         </div>
