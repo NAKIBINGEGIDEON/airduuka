@@ -27,10 +27,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-sans">
         <ShopProvider currency={currency} locale={locale} fromUgx={rates.fromUgx}>
           <Track type="visit" />
-          <Header d={d} xmas={xmas ? cutoff : undefined} />
+          <Header d={d} xmas={xmas ? (Date.now() > christmasOrderDeadline().getTime() ? "late" : cutoff) : undefined} />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
-          <a href={`https://wa.me/${config.whatsapp}`} className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-leaf-500 text-2xl text-white shadow-card hover:bg-leaf-600" aria-label="Chat on WhatsApp">💬</a>
+          <a href={`https://wa.me/${config.whatsapp}`} className="wa-fab fixed bottom-5 right-5 z-40 grid transition-all h-14 w-14 place-items-center rounded-full bg-leaf-500 text-2xl text-white shadow-card hover:bg-leaf-600" aria-label="Chat on WhatsApp">💬</a>
         </ShopProvider>
       </body>
     </html>

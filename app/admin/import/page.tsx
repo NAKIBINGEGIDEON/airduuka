@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { QuickAdd } from "@/components/QuickAdd";
+import { AddProductForm } from "@/components/AddProductForm";
 import { aiEnabled } from "@/lib/ai";
 import { config } from "@/lib/config";
 import { getRates } from "@/lib/fx";
@@ -19,7 +19,7 @@ export default async function Page() {
         <h1 className="h2">Add a product</h1>
         <p className="mt-1 text-sm text-ink-500">Screenshots + photos from the Taobao / Pinduoduo / 1688 app, or one click from your browser. Airduuka reads the details, translates them, prices them in UGX (+{config.markupPercent}%), publishes and posts to your social pages.</p>
         <div className="mt-6">
-          <QuickAdd
+          <AddProductForm
             providerReady={Boolean(process.env.IMPORT_API_BASE)}
             aiReady={aiEnabled || Boolean(process.env.GOOGLE_TRANSLATE_API_KEY)}
             readerReady={aiEnabled}

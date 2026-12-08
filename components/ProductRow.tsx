@@ -1,46 +1,50 @@
 import Link from "next/link";
+import { deliveryWindow } from "@/lib/delivery";
 import { formatMoney, type FxRates } from "@/lib/fx";
 import { unitPriceUGX } from "@/lib/pricing";
 import type { RatingSummary } from "@/lib/reviews";
 import { t } from "@/lib/translate";
 import type { Product } from "@/lib/types";
+import Price, { Stars } from "./Price";
+import RowScroller from "./RowScroller";
 
 type Common = { rates: FxRates; currency: string; locale: string; ratings?: Record<string, RatingSummary> };
 
 /** Compact card for horizontal rows. */
-export function MiniCard({ p, rates, currency, locale, ratings, badge }: Common & { p: Product; badge?: string }) {
+export function MiniCard({ p, rates, currency, locale, ratings, badge, dark }: Common & { p: Product; badge?: string; dark?: boolean }) {
   const r = ratings?.[p.id];
   return (
-    <Link href={`/products/${p.slug}`} className="w-[38vw] max-w-[180px] shrink-0 snap-start overflow-hidden rounded-xl bg-white ring-1 ring-ink-100 sm:w-44">
-      <div className="relative aspect-square bg-ink-100">
+    <Link href={`/products/${p.slug}`} className="group w-[40vw] max-w-[200px] shrink-0 snap-start sm:w-48">
+      <div className="relative aspect-square overflow-hidden rounded-md bg-[#f7f7f7]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.images[0]} alt={t(p.title, locale)} loading="lazy" className="h-full w-full object-cover" />
+        <img src={p.images[0]} alt={t(p.title, locale)} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
       </div>
-      <div className="p-2">
+      <div className="pt-1.5">
         {(badge || p.stock === "preorder") && (
-          <span className="inline-block rounded bg-[#c8102e] px-1.5 py-0.5 text-[10px] font-bold text-white">{p.stock === "preorder" ? "Pre-order" : badge}</span>
+          <span className="mr-1 inline-block rounded-sm bg-[#c8102e] px-1.5 py-0.5 text-[10px] font-bold text-white">{p.stock === "preorder" ? "Pre-order" : badge}</span>
         )}
-        <div className="mt-1 text-[15px] font-extrabold leading-tight text-ink-900">{formatMoney(unitPriceUGX(p, rates), currency, rates)}</div>
-        <div className="line-clamp-2 text-xs text-ink-700">{t(p.title, locale)}</div>
-        {r && <div className="mt-0.5 text-[11px] text-brand-500">{"★".repeat(Math.round(r.avg))}<span className="text-ink-500"> ({r.count})</span></div>}
+        <div className={dark ? "[&_*]:!text-white" : ""}><Price text={formatMoney(unitPriceUGX(p, rates), currency, rates)} size="sm" /></div>
+        <div className={`line-clamp-2 text-xs leading-snug ${dark ? "text-white/85" : "text-ink-700 group-hover:text-brand-600"}`}>{t(p.title, locale)}</div>
+        {r && <div className="mt-0.5"><Stars avg={r.avg} count={r.count} /></div>}
+        {!dark && <div className="mt-0.5 text-[10px] text-ink-500">Delivery {deliveryWindow().short}</div>}
       </div>
     </Link>
   );
 }
 
-/** Horizontally scrolling titled row, Amazon-style. */
+/** Horizontally scrolling titled row. */
 export function ProductRow({ title, href, items, dark, badge, ...c }: Common & { title: string; href?: string; items: Product[]; dark?: boolean; badge?: (p: Product) => string | undefined }) {
   if (!items.length) return null;
   return (
-    <section className={dark ? "bg-[#0f3b2a] text-white" : "bg-white"}>
-      <div className="mx-auto max-w-7xl px-3 py-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold md:text-lg">{title}</h2>
-          {href && <Link href={href} className={`text-xl leading-none ${dark ? "text-white" : "text-ink-700"}`} aria-label={`See all: ${title}`}>›</Link>}
+    <section className="mx-auto max-w-[1500px] px-0 md:px-4">
+      <div className={`px-3 py-3 md:px-5 md:py-4 ${dark ? "bg-[#0f3b2a] text-white" : "bg-white"} shadow-sm`}>
+        <div className="flex items-baseline gap-3">
+          <h2 className="text-base font-extrabold md:text-xl">{title}</h2>
+          {href && <Link href={href} className={`text-[13px] font-semibold ${dark ? "text-white/90 hover:underline" : "text-brand-600 hover:underline"}`}>See all ›</Link>}
         </div>
-        <div className="-mx-3 mt-2 flex snap-x gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {items.map((p) => <MiniCard key={p.id} p={p} badge={badge?.(p)} {...c} />)}
-        </div>
+        <RowScroller>
+          {items.map((p) => <MiniCard key={p.id} p={p} badge={badge?.(p)} dark={dark} {...c} />)}
+        </RowScroller>
       </div>
     </section>
   );

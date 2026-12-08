@@ -35,9 +35,10 @@ function Checkout() {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
-      <div className="space-y-6 md:col-span-2">
-        <h1 className="h2">Checkout</h1>
+    <div className="bg-[#eaeaed]">
+    <form onSubmit={submit} className="mx-auto grid max-w-6xl gap-5 px-3 py-5 md:grid-cols-3 md:px-4 md:py-8">
+      <div className="space-y-5 md:col-span-2">
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold">🔒 Secure checkout <span className="text-sm font-normal text-ink-500">({cart.reduce((s, l) => s + l.qty, 0)} items)</span></h1>
         <section className="card p-6">
           <h2 className="font-bold">1. How do you want to pay?</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -85,6 +86,7 @@ function Checkout() {
         <p className="mt-3 text-center text-[11px] text-ink-500">🔒 Secure payment by Flutterwave</p>
       </aside>
     </form>
+    </div>
   );
 }
 

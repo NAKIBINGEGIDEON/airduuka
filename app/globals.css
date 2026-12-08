@@ -4,7 +4,7 @@
 
 :root { --font-sans: "Plus Jakarta Sans"; }
 html { -webkit-tap-highlight-color: transparent; }
-body { @apply bg-[#f7f8fa] text-ink-900 antialiased; }
+body { @apply bg-[#fafafa] text-ink-900 antialiased; }
 .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition disabled:opacity-50; }
 .btn-primary { @apply btn bg-brand-500 text-white hover:bg-brand-600; }
 .btn-dark { @apply btn bg-ink-900 text-white hover:bg-ink-800; }
@@ -16,3 +16,6 @@ body { @apply bg-[#f7f8fa] text-ink-900 antialiased; }
 @keyframes snowfall { 0% { transform: translateY(-10px) translateX(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(110vh) translateX(30px); opacity: .2; } }
 .snowflake { animation-name: snowfall; animation-timing-function: linear; animation-iteration-count: infinite; }
 .xmas-stripe { background: repeating-linear-gradient(-45deg, #c8102e 0 14px, #fff 14px 28px); }
+
+/* Lift the WhatsApp button above the phone buy bar on product pages */
+@media (max-width: 1023px) { body:has(.buybar.translate-y-0) .wa-fab { bottom: 5.5rem; } }
