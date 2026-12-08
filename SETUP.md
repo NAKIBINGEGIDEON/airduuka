@@ -96,6 +96,6 @@ logged (“simulated”) in **Admin → Money & reports**, so you can see what w
 Buy `airduuka.com` or `airduuka.co.ug`, then Vercel → Settings → Domains → Add. Set `NEXT_PUBLIC_SITE_URL` to it.
 
 ## 10. Before launch
-- Update the WhatsApp number, phone and social links in `lib/config.ts` and `app/community/page.tsx`.
+- Social page links (Facebook, Instagram, TikTok) live in `config.social` in `lib/config.ts`, or set `NEXT_PUBLIC_FACEBOOK_URL` / `NEXT_PUBLIC_INSTAGRAM_URL` / `NEXT_PUBLIC_TIKTOK_URL` on Vercel. An empty one is hidden.
 - Ask a native speaker to check the Luganda and Swahili text in `lib/i18n.ts`.
 - Replace the sample products (free Pexels stock photos) with real imports: Admin → Products → “Remove sample products”.

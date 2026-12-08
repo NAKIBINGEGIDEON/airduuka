@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "./Header";
-import { config } from "@/lib/config";
+import { config, socialLinks } from "@/lib/config";
 
 export default function Footer() {
   const [phone, setPhone] = useState("");
@@ -27,6 +27,11 @@ export default function Footer() {
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp number e.g. 0772 123456" className="flex-1 bg-transparent px-5 py-3 text-sm text-white outline-none placeholder:text-ink-500" />
             <button className="bg-leaf-500 px-5 text-sm font-semibold text-white hover:bg-leaf-600">{done ? "Subscribed ✓" : "Get new arrivals"}</button>
           </form>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {socialLinks().map((s) => (
+              <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" className="rounded-full bg-ink-800 px-4 py-2 text-xs font-semibold text-white hover:bg-ink-700">{s.name}</a>
+            ))}
+          </div>
         </div>
         <div>
           <h4 className="font-semibold text-white">Shop</h4>
@@ -41,6 +46,7 @@ export default function Footer() {
           <h4 className="font-semibold text-white">Help</h4>
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/track">Track my order</Link></li>
+            <li><Link href="/get-app">📲 Get the Airduuka app</Link></li>
             <li><Link href="/#how">How it works</Link></li>
             <li><a href={`https://wa.me/${config.whatsapp}`}>WhatsApp {config.supportPhone}</a></li>
             <li><a href={`tel:+${config.whatsapp}`}>Call us</a></li>
