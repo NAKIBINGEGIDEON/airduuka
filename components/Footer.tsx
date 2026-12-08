@@ -8,7 +8,8 @@ export default function Footer() {
   const [phone, setPhone] = useState("");
   const [done, setDone] = useState(false);
   return (
-    <footer className="mt-20 bg-ink-900 text-ink-300">
+    <footer className="bg-ink-900 text-ink-300">
+      <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="block bg-ink-800 py-3.5 text-center text-[13px] font-medium text-white hover:bg-ink-700">Back to top</a>
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-4">
         <div className="md:col-span-2">
           <Logo light />

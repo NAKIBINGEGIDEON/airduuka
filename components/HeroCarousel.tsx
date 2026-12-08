@@ -40,8 +40,8 @@ export default function HeroCarousel({ slides, interval = 5000 }: { slides: Reac
       </div>
       {slides.length > 1 && (
         <>
-          <button aria-label="Previous" onClick={() => go(i - 1)} className="absolute left-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/80 px-3 py-2 text-lg shadow md:block">‹</button>
-          <button aria-label="Next" onClick={() => go(i + 1)} className="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/80 px-3 py-2 text-lg shadow md:block">›</button>
+          <button aria-label="Previous" onClick={() => go(i - 1)} className="absolute left-2 top-1/2 hidden md:top-[30%] -translate-y-1/2 rounded-full bg-white/80 px-3 py-2 text-lg shadow md:block">‹</button>
+          <button aria-label="Next" onClick={() => go(i + 1)} className="absolute right-2 top-1/2 hidden md:top-[30%] -translate-y-1/2 rounded-full bg-white/80 px-3 py-2 text-lg shadow md:block">›</button>
           <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
             {slides.map((_, k) => (
               <button key={k} aria-label={`Slide ${k + 1}`} onClick={() => go(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-white" : "w-1.5 bg-white/50"}`} />

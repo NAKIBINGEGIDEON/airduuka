@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { verifiedReviews } from "@/lib/reviews";
+import { summarize, verifiedReviews } from "@/lib/reviews";
+import { deliveryWindow } from "@/lib/delivery";
+import { trendingScore } from "@/lib/recommend";
 import AddToCart from "@/components/AddToCart";
 import Gallery from "@/components/Gallery";
 import Track from "@/components/Track";
-import ProductCard from "@/components/ProductCard";
-import { config } from "@/lib/config";
+import { Stars } from "@/components/Price";
+import { ProductRow } from "@/components/ProductRow";
+import { CATEGORIES, config } from "@/lib/config";
 import { list } from "@/lib/db";
-import { formatMoney } from "@/lib/fx";
 import { getPrefs } from "@/lib/prefs";
 import { shippingBreakdown, unitPriceUGX } from "@/lib/pricing";
 import { t } from "@/lib/translate";
@@ -32,63 +34,112 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const variants = p.variants.map((v) => ({ id: v.id, name: t(v.name, locale), image: v.image, priceUGX: unitPriceUGX(p, rates, v.id), shipUGX: shippingBreakdown(p, rates, 1, v.id).totalUGX }));
   const price = unitPriceUGX(p, rates);
   const ship = shippingBreakdown(p, rates);
-  const related = (await list("products")).filter((x) => x.category === p.category && x.id !== p.id).slice(0, 4);
+  const all = await list("products");
   const reviews = (await verifiedReviews()).filter((c) => c.productId === p.id);
   const avg = reviews.length ? reviews.reduce((a, r) => a + (r.rating ?? 0), 0) / reviews.length : 0;
   const ld = { "@context": "https://schema.org", "@type": "Product", name: p.title.en, description: p.description.en, offers: { "@type": "Offer", priceCurrency: "UGX", price, availability: "https://schema.org/InStock" } };
+  const sameCat = all.filter((x) => x.category === p.category && x.id !== p.id && x.stock !== "out_of_stock");
+  const alsoViewed = [...sameCat, ...all.filter((x) => x.category !== p.category && x.stock !== "out_of_stock").sort((a, b) => trendingScore(b) - trendingScore(a))].slice(0, 14);
+  const ratings = summarize(await verifiedReviews());
+  const catLabel = CATEGORIES.find((c) => c.id === p.category);
+  const bullets = t(p.description, locale).split(/(?<=[.!?。])\s+|\n+/).map((x) => x.trim()).filter((x) => x.length > 2);
+  const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: reviews.filter((r) => Math.round(r.rating ?? 0) === n).length }));
+  const common = { rates, currency, locale, ratings };
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
+    <div className="bg-white">
       <Track type="view" productId={p.id} category={p.category} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <nav className="text-xs text-ink-500"><Link href="/products">Products</Link> / <Link href={`/products?cat=${p.category}`} className="capitalize">{p.category}</Link></nav>
-      <div className="mt-4 grid gap-10 md:grid-cols-2">
-        <Gallery images={p.images} alt={t(p.title, locale)} />
-        <div>
-          <div className="flex gap-2 text-[11px] font-semibold uppercase tracking-wide">
-            {p.source.platform !== "manual" && <span className="rounded-full bg-ink-100 px-2.5 py-1 text-ink-700">From {p.source.platform}</span>}
-            {p.stock === "preorder" ? <span className="rounded-full bg-brand-100 px-2.5 py-1 text-brand-700">{d.preorder}</span> : <span className="rounded-full bg-brand-50 px-2.5 py-1 text-leaf-600">Available</span>}
-          </div>
-          <h1 className="mt-3 text-2xl font-extrabold leading-tight md:text-3xl">{t(p.title, locale)}</h1>
-          {p.title.zh && <p className="mt-1 text-xs text-ink-300">{p.title.zh}</p>}
-          <AddToCart productId={p.id} category={p.category} basePriceUGX={price} baseShipUGX={ship.totalUGX} variants={variants} sizes={p.sizes} d={{ addToCart: d.addToCart, bookNow: d.bookNow, shippingNote: d.shippingNote }} depositPercent={config.bookingDepositPercent} />
-          <div className="card mt-6 divide-y divide-ink-100 text-sm">
-            <div className="flex justify-between p-4"><span className="text-ink-500">✈️ {d.deliveredIn}</span><b>{config.deliveryDays}</b></div>
-            <div className="flex justify-between p-4"><span className="text-ink-500">Air freight (est.)</span><b>{formatMoney(ship.freightUGX, currency, rates)}</b></div>
-            <div className="flex justify-between p-4"><span className="text-ink-500">Customs clearance (URA duty & VAT, est.)</span><b>{formatMoney(ship.clearanceUGX, currency, rates)}</b></div>
-            <div className="flex justify-between p-4"><span className="text-ink-500">Payment</span><b>MTN MoMo · Airtel Money · Card</b></div>
-          </div>
-          <h2 className="mt-8 font-bold">About this item</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-700">{t(p.description, locale)}</p>
-          <a href={`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(`Hello Airduuka, I'm interested in: ${p.title.en} ${config.siteUrl}/products/${p.slug}`)}`} className="btn-ghost mt-6">💬 Ask on WhatsApp</a>
+      <div className="mx-auto max-w-[1500px] px-3 py-3 md:px-4">
+        <nav className="text-xs text-ink-500">
+          <Link href="/products" className="hover:underline">All products</Link> ›{" "}
+          <Link href={`/products?cat=${p.category}`} className="hover:underline">{catLabel ? `${catLabel.icon} ${(catLabel as Record<string, string>)[locale] || catLabel.en}` : p.category}</Link>
+        </nav>
+        <div className="mt-3 grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5"><div className="lg:sticky lg:top-36"><Gallery images={p.images} alt={t(p.title, locale)} /></div></div>
+          <AddToCart
+            productId={p.id} category={p.category} basePriceUGX={price} baseShipUGX={ship.totalUGX} freightUGX={ship.freightUGX} clearanceUGX={ship.clearanceUGX}
+            variants={variants} sizes={p.sizes} d={{ addToCart: d.addToCart, bookNow: d.bookNow, shippingNote: d.shippingNote }} depositPercent={config.bookingDepositPercent}
+            delivery={deliveryWindow().label} stockQty={p.stockQty} preorder={p.stock === "preorder"} platform={p.source.platform}
+            info={
+              <>
+                <div className="text-[13px] text-brand-700">{p.brand ? `Brand: ${p.brand}` : "Airduuka"}{p.source.platform !== "manual" && <span className="text-ink-500"> · sourced from {p.source.platform}</span>}</div>
+                <h1 className="mt-1 text-xl font-semibold leading-snug md:text-2xl">{t(p.title, locale)}</h1>
+                {p.title.zh && <p className="mt-0.5 text-xs text-ink-300">{p.title.zh}</p>}
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  {reviews.length ? <Stars avg={avg} count={reviews.length} href="#reviews" size="md" /> : <a href="#reviews" className="text-[13px] text-brand-600 hover:underline">No reviews yet</a>}
+                  {(p.carts ?? 0) >= 3 && <span className="text-[13px] text-ink-500">🔥 {p.carts}+ added to carts</span>}
+                  {p.featured && <span className="rounded-sm bg-ink-900 px-1.5 py-0.5 text-[11px] font-bold text-white">Airduuka&apos;s pick</span>}
+                </div>
+              </>
+            }
+            details={
+              <div className="mt-5 border-t border-ink-100 pt-4">
+                <table className="text-sm">
+                  <tbody>
+                    {[
+                      ["Category", catLabel?.en ?? p.category],
+                      ...(p.brand ? [["Brand", p.brand]] : []),
+                      ["Weight", `${p.weightKg} kg`],
+                      ["Delivery", `${config.deliveryDays} to Kampala`],
+                      ["Payment", "MTN MoMo, Airtel Money, Visa, Mastercard"],
+                    ].map(([a, b]) => <tr key={a}><td className="py-1 pr-6 align-top font-bold">{a}</td><td className="py-1">{b}</td></tr>)}
+                  </tbody>
+                </table>
+                <h2 className="mt-4 text-base font-bold">About this item</h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-800">
+                  {bullets.map((b, n) => <li key={n}>{b}</li>)}
+                </ul>
+                <a href={`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(`Hello Airduuka, I'm interested in: ${p.title.en} ${config.siteUrl}/products/${p.slug}`)}`} className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-ink-300 hover:bg-ink-100/60">💬 Ask a question on WhatsApp</a>
+              </div>
+            }
+          />
         </div>
       </div>
-      <section id="reviews" className="mt-12 scroll-mt-24">
-        <h2 className="h2">Customer reviews</h2>
-        {reviews.length ? (
-          <>
-            <p className="mt-1 text-sm text-ink-500"><span className="text-brand-500">{stars(avg)}</span> {avg.toFixed(1)} out of 5 · {reviews.length} verified {reviews.length === 1 ? "buyer" : "buyers"}</p>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              {reviews.map((r) => (
-                <div key={r.id} className="card p-4 text-sm">
-                  <div className="flex items-center gap-2"><span className="text-brand-500">{stars(r.rating ?? 0)}</span><span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-leaf-600">✓ Verified buyer</span></div>
-                  {r.text && <p className="mt-2">{r.text}</p>}
-                  <div className="mt-2 text-xs text-ink-500">{r.author}{r.district ? ` · ${r.district}` : ""} · {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+
+      <div className="mt-6 space-y-2 border-t border-ink-100 bg-[#eaeaed] py-3 md:space-y-4 md:py-5">
+        {sameCat.length > 0 && <ProductRow title="Products related to this item" href={`/products?cat=${p.category}`} items={sameCat.slice(0, 14)} {...common} />}
+        <ProductRow title="Customers who viewed this item also viewed" items={alsoViewed} {...common} />
+      </div>
+
+      <section id="reviews" className="mx-auto max-w-[1500px] scroll-mt-36 px-3 py-8 md:px-4">
+        <div className="grid gap-8 md:grid-cols-12">
+          <div className="md:col-span-4 lg:col-span-3">
+            <h2 className="text-xl font-extrabold">Customer reviews</h2>
+            {reviews.length ? (
+              <>
+                <div className="mt-2"><Stars avg={avg} count={reviews.length} size="md" /></div>
+                <div className="mt-1 text-sm text-ink-500">{avg.toFixed(1)} out of 5 · {reviews.length} verified {reviews.length === 1 ? "buyer" : "buyers"}</div>
+                <div className="mt-3 space-y-1.5">
+                  {dist.map(({ n, c }) => (
+                    <div key={n} className="flex items-center gap-2 text-[13px]">
+                      <span className="w-12 text-brand-700">{n} star</span>
+                      <span className="h-4 flex-1 overflow-hidden rounded bg-ink-100 ring-1 ring-ink-300"><span className="block h-full bg-amber-400" style={{ width: `${(c / reviews.length) * 100}%` }} /></span>
+                      <span className="w-8 text-right text-ink-500">{Math.round((c / reviews.length) * 100)}%</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <p className="mt-2 rounded-xl bg-ink-100/60 p-4 text-sm text-ink-500">No reviews yet. Only customers who bought this item and received it can review it, so every review here is real.</p>
-        )}
-      </section>
-      {related.length > 0 && (
-        <section className="mt-14">
-          <h2 className="h2">You may also like</h2>
-          <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {related.map((x) => <ProductCard key={x.id} p={x} rates={rates} currency={currency} locale={locale} />)}
+              </>
+            ) : null}
+            <p className="mt-4 border-t border-ink-100 pt-4 text-[13px] text-ink-500">Only customers who bought this item and received it can review it, so every review here is real.</p>
           </div>
-        </section>
-      )}
+          <div className="md:col-span-8 lg:col-span-9">
+            {reviews.length ? (
+              <div className="space-y-5">
+                {reviews.map((r) => (
+                  <div key={r.id} className="text-sm">
+                    <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-full bg-ink-100 text-xs font-bold">{(r.author ?? "?").slice(0, 1).toUpperCase()}</span>{r.author}</div>
+                    <div className="mt-1 flex items-center gap-2"><span className="text-amber-500">{stars(r.rating ?? 0)}</span><span className="text-[12px] font-bold text-[#c45500]">Verified purchase</span></div>
+                    <div className="text-xs text-ink-500">Reviewed in {r.district || "Uganda"} on {new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</div>
+                    {r.text && <p className="mt-1.5">{r.text}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-lg bg-ink-100/60 p-4 text-sm text-ink-500">No reviews yet. Be the first: order it, and once it reaches you we&apos;ll ask how you liked it.</p>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
